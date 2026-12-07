@@ -6,9 +6,27 @@
 
 // ================= GLOBAL STATE =================
 let currentInputMode = 'yt'; // 'paste' | 'yt' | 'file'
-let currentYouTubeId = 'F3lRIXNF1V8';
-let currentYouTubeTitle = '여호와께 감사하라!';
-let currentYouTubeScripture = '시편 138편 (참고, 역대상 16:7-11)';
+let currentYouTubeId = '0flkGN6utkY';
+let currentYouTubeTitle = '주일 예배 설교 (관유중앙교회)';
+let currentYouTubeScripture = '성경 본문 말씀';
+window.loadedYouTubeMeta = {
+  id: '0flkGN6utkY',
+  title: '26-08-09 관유중앙교회',
+  author: '오늘의 산책과 스토리',
+  lengthSeconds: 5387,
+  playableInEmbed: true,
+  status: 'OK',
+  reason: '',
+  captions: []
+};
+window.ytPlayers = { modal: null, step1: null, preview: null };
+window.ytApiReady = false;
+window.onYouTubeIframeAPIReady = function () {
+  window.ytApiReady = true;
+  if (window.currentShortsStep === 'studio' && typeof loadActiveVideoSource === 'function') {
+    loadActiveVideoSource();
+  }
+};
 let currentFileVideoUrl = null;
 let currentFileAudioUrl = null;
 let currentFileName = '';
@@ -30,6 +48,48 @@ let studioClips = null;
 
 // ================= PRESET SAMPLES DATABASE =================
 const sermonPresets = {
+  '0flkGN6utkY': {
+    title: '주일 예배 설교 (관유중앙교회)',
+    scripture: '성경 본문 말씀',
+    preacher: '관유중앙교회 송기운 담임목사',
+    fullDuration: '1시간 29분 47초',
+    sermonRange: '25:00 ~ 78:00',
+    lengthSeconds: 5387,
+    coreMessage: '하나님의 말씀을 붙들고 어떤 환경 속에서도 믿음으로 전진할 때 하늘의 은혜와 평강이 삶 가운데 임합니다.',
+    points: [
+      '1대지: 말씀 앞에 서서 마음을 새롭게 하라',
+      '2대지: 기도와 감사로 영적 돌파를 이루라',
+      '3대지: 주님의 약속을 붙들고 복의 통로로 살아가라'
+    ]
+  },
+  'pHj51eBbbEU': {
+    title: '신앙의 진짜 기준 "열매로 압니다"',
+    scripture: '마태복음 7장 16-20절',
+    preacher: '관유중앙교회 송기운 담임목사',
+    fullDuration: '40초',
+    sermonRange: '00:00 ~ 00:40',
+    lengthSeconds: 40,
+    coreMessage: '말로만 하는 신앙이 아니라 삶의 열매로 증명되는 진짜 믿음을 세우십시오.',
+    points: [
+      '1대지: 그 열매로 그들을 알지니',
+      '2대지: 좋은 나무가 아름다운 열매를 맺느니라',
+      '3대지: 삶으로 드리는 거룩한 믿음의 열매'
+    ]
+  },
+  'd8g1JRthkOc': {
+    title: '고난인데 기뻐하라고?',
+    scripture: '야고보서 1장 2-4절',
+    preacher: '관유중앙교회 송기운 담임목사',
+    fullDuration: '45초',
+    sermonRange: '00:00 ~ 00:45',
+    lengthSeconds: 45,
+    coreMessage: '시험과 고난을 당하거든 온전히 기쁘게 여기라 하신 말씀은, 믿음의 시련이 인내를 만들어 온전케 하시기 때문입니다.',
+    points: [
+      '1대지: 여러 가지 시험을 만나거든 기쁘게 여기라',
+      '2대지: 믿음의 시련이 인내를 만들어 냄이라',
+      '3대지: 조금도 부족함이 없이 온전하고 구비하게 하심'
+    ]
+  },
   'F3lRIXNF1V8': {
     title: '여호와께 감사하라!',
     scripture: '시편 138편 (참고, 역대상 16:7-11)',
@@ -190,41 +250,220 @@ function cleanPastoralSpeech(text) {
 
 function extractYouTubeId(url) {
   if (!url) return null;
-  const trimmed = url.trim();
-  const regExp = /(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=|live\/|shorts\/))([\w-]{11})/;
+  const trimmed = String(url).trim();
+  if (/^[\w-]{11}$/.test(trimmed)) return trimmed;
+
+  const regExp = /(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:embed\/|v\/|watch\?(?:.*&)?v=|live\/|shorts\/)|studio\.youtube\.com\/video\/)([\w-]{11})/;
   const match = trimmed.match(regExp);
   if (match && match[1]) return match[1];
-  if (/^[\w-]{11}$/.test(trimmed)) return trimmed;
+
+  try {
+    const urlMatch = trimmed.match(/https?:\/\/[^\s]+/);
+    const u = new URL(urlMatch ? urlMatch[0] : trimmed);
+    const v = u.searchParams.get('v');
+    if (v && /^[\w-]{11}$/.test(v)) return v;
+    const parts = u.pathname.split('/').filter(Boolean);
+    const last = parts[parts.length - 1];
+    if (last && /^[\w-]{11}$/.test(last)) return last;
+  } catch (_) {}
   return null;
 }
 
+function formatDurationKorean(totalSec) {
+  const s = parseInt(totalSec, 10) || 0;
+  if (s <= 0) return '';
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  if (h > 0) return `${h}시간 ${m}분 ${sec}초`;
+  if (m > 0) return `${m}분 ${sec}초`;
+  return `${sec}초`;
+}
+
+function formatTimestampShort(totalSec) {
+  const s = Math.max(0, Math.floor(totalSec || 0));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+  return `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+}
+
+function parseTimestampToSec(str) {
+  if (!str) return 0;
+  const parts = String(str).trim().split(':').map(n => parseInt(n, 10));
+  if (parts.some(isNaN)) return 0;
+  if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+  if (parts.length === 2) return parts[0] * 60 + parts[1];
+  return parts[0] || 0;
+}
+
 // ================= DYNAMIC YOUTUBE RECOGNITION =================
+let _ytFetchCounter = 0;
+
+function updateShortsStep1PreviewUI(meta, state = 'loaded') {
+  const card = document.getElementById('shorts-flow-yt-preview');
+  const thumb = document.getElementById('shorts-flow-yt-thumb');
+  const statusEl = document.getElementById('shorts-flow-yt-status');
+  const durEl = document.getElementById('shorts-flow-yt-duration');
+  const titleEl = document.getElementById('shorts-flow-yt-title');
+  const metaEl = document.getElementById('shorts-flow-yt-meta');
+  const badgeEl = document.getElementById('shorts-flow-yt-badge');
+  const openLink = document.getElementById('shorts-flow-yt-open-link');
+
+  if (!card) return;
+
+  if (state === 'invalid') {
+    card.className = 'mt-3 rounded-2xl border border-amber-300 bg-amber-50/70 p-3.5 transition-all';
+    if (statusEl) {
+      statusEl.className = 'inline-flex items-center gap-1 text-[11px] font-extrabold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-md';
+      statusEl.textContent = '⚠️ 올바른 유튜브 링크를 입력해 주세요';
+    }
+    if (titleEl) titleEl.textContent = '예: https://www.youtube.com/watch?v=... 또는 https://youtu.be/...';
+    if (metaEl) metaEl.textContent = '유튜브 영상 주소를 붙여넣으면 자동으로 영상을 불러옵니다.';
+    if (durEl) durEl.textContent = '';
+    if (badgeEl) {
+      badgeEl.className = 'text-[11px] font-extrabold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full';
+      badgeEl.textContent = '유튜브 링크 대기 중';
+    }
+    return;
+  }
+
+  const id = meta.id;
+  if (thumb) thumb.src = `https://img.youtube.com/vi/${id}/hqdefault.jpg`;
+  if (openLink) openLink.href = `https://www.youtube.com/watch?v=${id}`;
+
+  if (state === 'loading') {
+    card.className = 'mt-3 rounded-2xl border border-blue-200 bg-blue-50/50 p-3.5 transition-all';
+    if (statusEl) {
+      statusEl.className = 'inline-flex items-center gap-1 text-[11px] font-extrabold text-blue-700 bg-blue-100 px-2 py-0.5 rounded-md';
+      statusEl.textContent = '⏳ 유튜브 영상 불러오는 중...';
+    }
+    if (titleEl) titleEl.textContent = `영상 정보를 불러오고 있습니다 (${id})`;
+    if (metaEl) metaEl.textContent = `ID: ${id}`;
+    if (durEl) durEl.textContent = '';
+    if (badgeEl) {
+      badgeEl.className = 'text-[11px] font-extrabold text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-full';
+      badgeEl.textContent = '영상 불러오는 중...';
+    }
+    return;
+  }
+
+  if (meta.status === 'LOGIN_REQUIRED' || meta.status === 'ERROR' || meta.playableInEmbed === false) {
+    card.className = 'mt-3 rounded-2xl border border-red-300 bg-red-50/70 p-3.5 transition-all';
+    if (statusEl) {
+      statusEl.className = 'inline-flex items-center gap-1 text-[11px] font-extrabold text-red-700 bg-red-100 px-2 py-0.5 rounded-md';
+      statusEl.textContent = meta.status === 'LOGIN_REQUIRED' ? '🔒 비공개 동영상입니다' : '⚠️ 외부 퍼가기 제한 영상';
+    }
+    if (titleEl) titleEl.textContent = meta.title || `영상 (ID: ${id})`;
+    if (metaEl) metaEl.textContent = meta.reason || '이 영상은 비공개이거나 게시자가 외부 사이트 재생을 제한했습니다. 내 PC 영상 파일을 업로드할 수도 있습니다.';
+    if (durEl) durEl.textContent = meta.lengthSeconds ? `총 ${formatDurationKorean(meta.lengthSeconds)}` : '';
+    if (badgeEl) {
+      badgeEl.className = 'text-[11px] font-extrabold text-red-700 bg-red-50 border border-red-200 px-2.5 py-0.5 rounded-full';
+      badgeEl.textContent = '⚠️ 재생 제한 확인됨';
+    }
+  } else {
+    card.className = 'mt-3 rounded-2xl border border-emerald-300 bg-emerald-50/60 p-3.5 transition-all';
+    if (statusEl) {
+      statusEl.className = 'inline-flex items-center gap-1 text-[11px] font-extrabold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-md';
+      statusEl.textContent = '✓ 영상 불러오기 완료';
+    }
+    if (titleEl) titleEl.textContent = meta.title || currentYouTubeTitle || `유튜브 영상 (${id})`;
+    if (metaEl) metaEl.textContent = `${meta.author ? meta.author + ' · ' : ''}ID: ${id}`;
+    if (durEl) durEl.textContent = meta.lengthSeconds ? `총 길이 ${formatDurationKorean(meta.lengthSeconds)}` : '';
+    if (badgeEl) {
+      badgeEl.className = 'text-[11px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full';
+      badgeEl.textContent = '✓ 유튜브 영상 연결됨';
+    }
+  }
+}
+
 async function fetchYouTubeVideoTitle(id) {
+  if (!id) return null;
+  const reqNum = ++_ytFetchCounter;
+  updateShortsStep1PreviewUI({ id }, 'loading');
+
+  let meta = {
+    id,
+    title: '',
+    author: '',
+    lengthSeconds: 0,
+    playableInEmbed: true,
+    status: 'OK',
+    reason: '',
+    captions: []
+  };
+
+  // 1. Primary: Our Vercel Serverless API (/api/youtube) - gets title, author, real duration, embed status & captions
   try {
-    const res = await fetch(`https://noembed.com/embed?url=https://www.youtube.com/watch?v=${id}`);
-    if (res.ok) {
-      const data = await res.json();
-      if (data && data.title) {
-        const raw = data.title;
-        const parsedScrip = parseScriptureFromText(raw) || '성경 본문 말씀';
-        const parsedTitle = parseTitleFromText(raw, parsedScrip) || '주일 예배 설교';
-        setDetectedYouTubeInfo(id, parsedTitle, parsedScrip, raw);
-        return;
+    const apiRes = await fetch(`/api/youtube?id=${encodeURIComponent(id)}`);
+    if (apiRes.ok) {
+      const apiData = await apiRes.json();
+      if (apiData && (apiData.ok || apiData.status !== 'UNKNOWN')) {
+        meta = {
+          id,
+          title: apiData.title || '',
+          author: apiData.author || '',
+          lengthSeconds: parseInt(apiData.lengthSeconds || '0', 10) || 0,
+          playableInEmbed: apiData.playableInEmbed !== false,
+          status: apiData.status || 'OK',
+          reason: apiData.reason || '',
+          captions: Array.isArray(apiData.captions) ? apiData.captions : []
+        };
       }
     }
   } catch (e) {
-    console.log('oEmbed fetch notice:', e);
+    console.log('/api/youtube fallback:', e);
   }
 
-  // Fallback: check presets or keep active values
+  // 2. Fallback: noembed.com (works on localhost or if /api/youtube didn't return title)
+  if (!meta.title && meta.status !== 'LOGIN_REQUIRED') {
+    try {
+      const res = await fetch(`https://noembed.com/embed?url=https://www.youtube.com/watch?v=${id}`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.title) {
+          meta.title = data.title;
+          meta.author = meta.author || data.author_name || '';
+          meta.playableInEmbed = true;
+          meta.status = 'OK';
+        } else if (data && data.error) {
+          if (String(data.error).includes('401') || String(data.error).includes('403')) {
+            meta.playableInEmbed = false;
+            meta.reason = '비공개 영상이거나 외부 퍼가기가 제한된 영상일 수 있습니다.';
+          }
+        }
+      }
+    } catch (e) {
+      console.log('oEmbed fetch notice:', e);
+    }
+  }
+
+  // 3. Fallback: Preset DB
   const preset = sermonPresets[id];
   if (preset) {
-    setDetectedYouTubeInfo(id, preset.title, preset.scripture, `${preset.scripture} "${preset.title}"`);
-  } else {
-    const curTitle = document.getElementById('yt-custom-title')?.value.trim() || '주일 예배 설교';
-    const curScrip = document.getElementById('yt-custom-scripture')?.value.trim() || '성경 본문 말씀';
-    setDetectedYouTubeInfo(id, curTitle, curScrip, '');
+    meta.title = meta.title || preset.title;
+    meta.author = meta.author || preset.preacher;
+    meta.lengthSeconds = meta.lengthSeconds || preset.lengthSeconds || 3600;
   }
+
+  if (reqNum !== _ytFetchCounter) return meta;
+
+  window.loadedYouTubeMeta = meta;
+  const raw = meta.title || '';
+  const parsedScrip = raw ? (parseScriptureFromText(raw) || (preset ? preset.scripture : '성경 본문 말씀')) : (preset ? preset.scripture : '성경 본문 말씀');
+  const parsedTitle = raw ? (parseTitleFromText(raw, parsedScrip) || raw) : (preset ? preset.title : `유튜브 설교 영상 (${id})`);
+
+  setDetectedYouTubeInfo(id, parsedTitle, parsedScrip, raw);
+  updateShortsStep1PreviewUI(meta, 'loaded');
+
+  // If Step 1 inline preview is open, reload it with new ID
+  const step1Wrap = document.getElementById('shorts-step1-yt-player-wrap');
+  if (step1Wrap && !step1Wrap.classList.contains('hidden') && typeof loadStep1PreviewPlayer === 'function') {
+    loadStep1PreviewPlayer(id);
+  }
+
+  return meta;
 }
 
 function setDetectedYouTubeInfo(id, title, scripture, rawTitle = '') {
@@ -238,11 +477,13 @@ function setDetectedYouTubeInfo(id, title, scripture, rawTitle = '') {
   if (titleInput) titleInput.value = currentYouTubeTitle;
   if (scripInput) scripInput.value = currentYouTubeScripture;
 
-  // In-page recognition card
+  // In-page recognition card & Hub
   const card = document.getElementById('yt-recognized-card');
   const thumb = document.getElementById('yt-recognized-thumb');
   const idEl = document.getElementById('yt-recognized-id');
   const infoBox = document.getElementById('yt-sermon-info-box');
+  const hubTitleEl = document.getElementById('hub-yt-title');
+  const hubCardEl = document.getElementById('hub-yt-recognized');
 
   if (card) { card.classList.remove('hidden'); card.classList.add('flex'); }
   if (infoBox) infoBox.classList.remove('hidden');
@@ -250,6 +491,8 @@ function setDetectedYouTubeInfo(id, title, scripture, rawTitle = '') {
   if (idEl) {
     idEl.innerHTML = `<span class="text-blue-700 font-bold">"${currentYouTubeTitle}"</span> (${currentYouTubeScripture}) · ID: ${id}`;
   }
+  if (hubCardEl) hubCardEl.classList.remove('hidden');
+  if (hubTitleEl) hubTitleEl.textContent = `${rawTitle || currentYouTubeTitle} (${currentYouTubeScripture})`;
 
   // Modal elements
   const modalThumb = document.getElementById('modal-yt-recognized-thumb');
@@ -258,7 +501,7 @@ function setDetectedYouTubeInfo(id, title, scripture, rawTitle = '') {
   const modalCard = document.getElementById('modal-yt-recognized-card');
   if (modalCard) { modalCard.classList.remove('hidden'); modalCard.classList.add('flex'); }
   if (modalThumb) modalThumb.src = `https://img.youtube.com/vi/${id}/hqdefault.jpg`;
-  if (modalTitle) modalTitle.textContent = `"${currentYouTubeTitle}" (${currentYouTubeScripture})`;
+  if (modalTitle) modalTitle.textContent = `"${rawTitle || currentYouTubeTitle}" (${currentYouTubeScripture})`;
   if (modalId) modalId.textContent = `유튜브 ID: ${id} · 쇼츠 생성 준비 완료`;
 }
 
@@ -276,17 +519,8 @@ function handleYouTubeInput(val) {
     if (thumb) thumb.src = `https://img.youtube.com/vi/${id}/hqdefault.jpg`;
     if (idText) idText.textContent = `유튜브 영상 ID: ${id} · 설교 감지 중...`;
 
-    // Fast parse from input string
-    const detectedScrip = parseScriptureFromText(val);
-    const detectedTitle = parseTitleFromText(val, detectedScrip);
-    if (detectedScrip) {
-      const sIn = document.getElementById('yt-custom-scripture');
-      if (sIn && !sIn.value) sIn.value = detectedScrip;
-    }
-    if (detectedTitle && detectedTitle !== '새로운 주일 설교') {
-      const tIn = document.getElementById('yt-custom-title');
-      if (tIn && !tIn.value) tIn.value = detectedTitle;
-    }
+    const shortsInput = document.getElementById('shorts-flow-yt-input');
+    if (shortsInput && shortsInput.value !== val) shortsInput.value = val;
 
     fetchYouTubeVideoTitle(id);
   } else {
@@ -298,7 +532,6 @@ function handleModalYouTubeInput(val) {
   const id = extractYouTubeId(val);
   const card = document.getElementById('modal-yt-recognized-card');
   const thumb = document.getElementById('modal-yt-recognized-thumb');
-  const titleEl = document.getElementById('modal-yt-recognized-title');
   const idEl = document.getElementById('modal-yt-recognized-id');
 
   if (id) {
@@ -329,15 +562,21 @@ function loadSampleYouTube(id, title, scripture) {
   if (urlInput) urlInput.value = `https://www.youtube.com/watch?v=${id}`;
   const modalInput = document.getElementById('modal-youtube-url-input');
   if (modalInput) modalInput.value = `https://www.youtube.com/watch?v=${id}`;
+  const shortsInput = document.getElementById('shorts-flow-yt-input');
+  if (shortsInput) shortsInput.value = `https://www.youtube.com/watch?v=${id}`;
 
   setDetectedYouTubeInfo(id, title, scripture, `${scripture} "${title}"`);
+  fetchYouTubeVideoTitle(id);
   showToast(`"${title}" (${scripture}) 설교가 선택되었습니다. "⚡ 분석하기"를 눌러주세요.`, '✨');
 }
 
 function loadPresetToModal(id, title, scripture) {
   const input = document.getElementById('modal-youtube-url-input');
   if (input) input.value = `https://www.youtube.com/watch?v=${id}`;
+  const shortsInput = document.getElementById('shorts-flow-yt-input');
+  if (shortsInput) shortsInput.value = `https://www.youtube.com/watch?v=${id}`;
   setDetectedYouTubeInfo(id, title, scripture, `${scripture} "${title}"`);
+  fetchYouTubeVideoTitle(id);
   showToast(`"${title}" 설교 영상이 선택되었습니다.`, '✨');
 }
 
@@ -366,7 +605,12 @@ function applyYouTubeLinkAndStart() {
 function submitModalYouTubeAndStart() {
   const input = document.getElementById('modal-youtube-url-input');
   const val = input ? input.value.trim() : '';
-  const id = extractYouTubeId(val) || 'F3lRIXNF1V8';
+  const id = extractYouTubeId(val);
+  if (!id) {
+    showToast('올바른 유튜브 영상 링크를 입력해 주세요.', '⚠️');
+    if (input) input.focus();
+    return;
+  }
 
   currentInputMode = 'yt';
   currentYouTubeId = id;
@@ -380,45 +624,54 @@ function submitModalYouTubeAndStart() {
     viewSearching.classList.add('flex');
   }
 
-  setTimeout(() => {
-    closeYouTubeModal();
-    if (viewInput) viewInput.classList.remove('hidden');
-    if (viewSearching) {
-      viewSearching.classList.add('hidden');
-      viewSearching.classList.remove('flex');
-    }
+  fetchYouTubeVideoTitle(id).finally(() => {
+    setTimeout(() => {
+      closeYouTubeModal();
+      if (viewInput) viewInput.classList.remove('hidden');
+      if (viewSearching) {
+        viewSearching.classList.add('hidden');
+        viewSearching.classList.remove('flex');
+      }
 
-    if (typeof analyzeAndGenerateMinistryAssets === 'function') {
-      analyzeAndGenerateMinistryAssets();
-    }
-    if (typeof saveCurrentHubToFolder === 'function') {
-      saveCurrentHubToFolder();
-    }
+      if (typeof analyzeAndGenerateMinistryAssets === 'function') {
+        analyzeAndGenerateMinistryAssets();
+      }
+      if (typeof saveCurrentHubToFolder === 'function') {
+        saveCurrentHubToFolder();
+      }
 
-    const studio = document.getElementById('materials-studio-container');
-    if (studio) {
-      studio.scrollIntoView({ behavior: 'smooth' });
-    }
+      const studio = document.getElementById('materials-studio-container');
+      if (studio) {
+        studio.scrollIntoView({ behavior: 'smooth' });
+      }
 
-    if (typeof showToast === 'function') {
-      showToast('🎉 유튜브 설교 분석이 완료되어 10종 목회 자료가 완성되었습니다!', '✨');
-    }
-  }, 1800);
+      if (typeof showToast === 'function') {
+        showToast('🎉 유튜브 설교 분석이 완료되어 10종 목회 자료가 완성되었습니다!', '✨');
+      }
+    }, 1000);
+  });
 }
 
 function submitModalYouTubeAndMakeShorts() {
   const input = document.getElementById('modal-youtube-url-input');
   const val = input ? input.value.trim() : '';
-  const id = extractYouTubeId(val) || 'F3lRIXNF1V8';
+  const id = extractYouTubeId(val);
+  if (!id) {
+    showToast('올바른 유튜브 영상 링크를 입력해 주세요.', '⚠️');
+    if (input) input.focus();
+    return;
+  }
 
   currentInputMode = 'yt';
   currentYouTubeId = id;
   closeYouTubeModal();
 
+  window.currentShortsStep = 'input';
   switchAppFeature('shorts');
   const shortsInput = document.getElementById('shorts-flow-yt-input');
   if (shortsInput) {
     shortsInput.value = val || `https://www.youtube.com/watch?v=${id}`;
+    handleShortsFlowYouTubeInput(shortsInput.value);
   }
 }
 
@@ -752,28 +1005,47 @@ function generate10ShortsSuite(title, scripture, points) {
     }
   ];
 
-    // Sermon Climax Anchors (4 precision highlight jump timestamps per short clip)
-  // Scene 1 [00:00~00:10 도입], Scene 2 [00:10~00:25 전환], Scene 3 [00:25~00:40 결단], Scene 4 [00:40~00:45 선포]
-  const sermonHighlightAnchors = [
-    [3376, 3402, 3428, 3456], // Clip 1 (56:16, 56:42, 57:08, 57:36)
-    [3513, 3535, 3560, 3582], // Clip 2 (58:33, 58:55, 59:20, 59:42)
-    [4201, 4220, 4245, 4268], // Clip 3 (70:01, 70:20, 70:45, 71:08)
-    [3068, 3095, 3125, 3150], // Clip 4 (51:08, 51:35, 52:05, 52:30)
-    [3710, 3735, 3760, 3785], // Clip 5 (61:50, 62:15, 62:40, 63:05)
-    [4361, 4385, 4410, 4435], // Clip 6 (72:41, 73:05, 73:30, 73:55)
-    [3200, 3225, 3250, 3275], // Clip 7 (53:20, 53:45, 54:10, 54:35)
-    [3600, 3625, 3650, 3675], // Clip 8 (60:00, 60:25, 60:50, 61:15)
-    [3850, 3875, 3900, 3925], // Clip 9 (64:10, 64:35, 65:00, 65:25)
-    [4100, 4125, 4150, 4175]  // Clip 10 (68:20, 68:45, 69:10, 69:35)
-  ];
+      // Dynamic Safe Timestamps adapted to the real loaded YouTube video duration & captions!
+  const totalVidSec = (window.loadedYouTubeMeta && window.loadedYouTubeMeta.id === currentYouTubeId && window.loadedYouTubeMeta.lengthSeconds > 0)
+    ? window.loadedYouTubeMeta.lengthSeconds
+    : ((sermonPresets[currentYouTubeId] && sermonPresets[currentYouTubeId].lengthSeconds) ? sermonPresets[currentYouTubeId].lengthSeconds : 600);
+  const safeMaxStart = Math.max(0, totalVidSec - 15);
+  const captions = (window.loadedYouTubeMeta && Array.isArray(window.loadedYouTubeMeta.captions)) ? window.loadedYouTubeMeta.captions : [];
+
+  function computeSafeAnchors(clipNum) {
+    if (totalVidSec <= 60) {
+      // Short clip (< 1 min): play cleanly from start across the video
+      const q = Math.max(1, Math.floor(totalVidSec / 4));
+      return [0, Math.min(safeMaxStart, q), Math.min(safeMaxStart, q * 2), Math.min(safeMaxStart, q * 3)];
+    }
+    // Longer video / full worship service: skip first ~15% (ads/praise), distribute across 15%~88%
+    const winStart = Math.floor(totalVidSec * 0.15);
+    const winSpan = Math.max(60, Math.floor(totalVidSec * 0.73));
+    const base = Math.min(safeMaxStart, winStart + Math.floor(((clipNum - 1) / 10) * winSpan));
+    return [
+      Math.min(safeMaxStart, base),
+      Math.min(safeMaxStart, base + 12),
+      Math.min(safeMaxStart, base + 27),
+      Math.min(safeMaxStart, base + 40)
+    ];
+  }
+
+  function findCaptionNear(sec) {
+    if (!captions.length) return '';
+    const windowCaps = captions.filter(c => c.start >= sec && c.start <= sec + 18);
+    if (windowCaps.length) {
+      return windowCaps.map(c => c.text).join(' ').slice(0, 90);
+    }
+    return '';
+  }
 
   const result = {};
   themes.forEach(t => {
-    const anchors = sermonHighlightAnchors[(t.num - 1) % sermonHighlightAnchors.length];
-    const s1Clean = cleanPastoralSpeech(t.s1);
-    const s2Clean = cleanPastoralSpeech(t.s2);
-    const s3Clean = cleanPastoralSpeech(t.s3);
-    const s4Clean = cleanPastoralSpeech(t.s4);
+    const anchors = computeSafeAnchors(t.num);
+    const s1Clean = cleanPastoralSpeech(findCaptionNear(anchors[0]) || t.s1);
+    const s2Clean = cleanPastoralSpeech(findCaptionNear(anchors[1]) || t.s2);
+    const s3Clean = cleanPastoralSpeech(findCaptionNear(anchors[2]) || t.s3);
+    const s4Clean = cleanPastoralSpeech(findCaptionNear(anchors[3]) || t.s4);
 
     result[t.num] = {
       title: t.title,
@@ -790,7 +1062,7 @@ function generate10ShortsSuite(title, scripture, points) {
     };
   });
 
-  return result;
+return result;
 }
 
 // ================= DYNAMIC HOMILETIC ASSETS GENERATOR =================
@@ -1821,10 +2093,56 @@ function openStudioModalAfterProcessing() {
 }
 
 // ================= 9:16 VIDEO PLAYER & SOUND =================
+function showModalYtError(title, desc) {
+  const overlay = document.getElementById('modal-yt-error-overlay');
+  const titleEl = document.getElementById('modal-yt-error-title');
+  const descEl = document.getElementById('modal-yt-error-desc');
+  const linkEl = document.getElementById('modal-yt-fallback-link');
+  if (titleEl && title) titleEl.textContent = title;
+  if (descEl && desc) descEl.textContent = desc;
+  if (linkEl && currentYouTubeId) linkEl.href = `https://www.youtube.com/watch?v=${currentYouTubeId}`;
+  if (overlay) {
+    overlay.classList.remove('hidden');
+    overlay.classList.add('flex');
+  }
+}
+
+function hideModalYtError() {
+  const overlay = document.getElementById('modal-yt-error-overlay');
+  if (overlay) {
+    overlay.classList.add('hidden');
+    overlay.classList.remove('flex');
+  }
+}
+
+function retryLoadModalYouTube() {
+  hideModalYtError();
+  const iframe = document.getElementById('modal-yt-iframe');
+  if (iframe) {
+    iframe.setAttribute('data-loaded-yt', '');
+    iframe.setAttribute('data-loaded-start', '');
+  }
+  if (window.ytPlayers && window.ytPlayers.modal && typeof window.ytPlayers.modal.destroy === 'function') {
+    try { window.ytPlayers.modal.destroy(); } catch (_) {}
+    window.ytPlayers.modal = null;
+  }
+  loadActiveVideoSource();
+}
+
+function ensureModalYtContainerClean() {
+  const wrap = document.getElementById('modal-yt-wrap');
+  if (!wrap) return null;
+  let iframe = document.getElementById('modal-yt-iframe');
+  if (!iframe) {
+    wrap.innerHTML = `<iframe id="modal-yt-iframe" data-loaded-yt="" class="w-full h-full bg-black pointer-events-auto" src="about:blank" frameborder="0" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>`;
+    iframe = document.getElementById('modal-yt-iframe');
+  }
+  return iframe;
+}
+
 function loadActiveVideoSource() {
   const clip = (studioClips && studioClips[currentClipIndex]) ? studioClips[currentClipIndex] : (studioClips ? studioClips[1] : null);
   const ytWraps = [document.getElementById('studio-yt-wrap'), document.getElementById('modal-yt-wrap')];
-  const ytIframes = [document.getElementById('studio-yt-iframe'), document.getElementById('modal-yt-iframe')];
   const vids = [document.getElementById('studio-video'), document.getElementById('modal-studio-video')];
   const pulpitImgs = [document.getElementById('studio-pulpit-img'), document.getElementById('modal-pulpit-img')];
 
@@ -1832,7 +2150,7 @@ function loadActiveVideoSource() {
   const isFileAudio = (currentInputMode === 'file' && currentFileAudioUrl);
 
   if (isFileVideo) {
-    // 1. User uploaded video file: Play user's video with original voice
+    hideModalYtError();
     ytWraps.forEach(w => { if (w) { w.classList.add('hidden'); w.style.display = 'none'; } });
     pulpitImgs.forEach(img => { if (img) { img.classList.add('hidden'); img.style.display = 'none'; } });
     vids.forEach(v => {
@@ -1848,14 +2166,10 @@ function loadActiveVideoSource() {
     });
     updateModeButtons('native');
   } else if (isFileAudio || playerDisplayMode === 'native') {
-    // 2. Native Mode (Pulpit visual + guaranteed stable audio stream)
+    hideModalYtError();
     ytWraps.forEach(w => { if (w) { w.classList.add('hidden'); w.style.display = 'none'; } });
     pulpitImgs.forEach(img => { if (img) { img.classList.remove('hidden'); img.style.display = 'block'; } });
-    
-    // Pause YouTube iframes
-    ytIframes.forEach(iframe => {
-      if (iframe) sendYtCommand(iframe.id, 'pauseVideo');
-    });
+    pauseStudioVideo();
 
     vids.forEach(v => {
       if (v) {
@@ -1875,7 +2189,7 @@ function loadActiveVideoSource() {
     });
     updateModeButtons('native');
   } else {
-    // 3. YouTube Preaching Video (Plays real sermon video & pastor's preaching sound directly)
+    // 3. YouTube Preaching Video (Real sermon video & audio via Official YT.Player API + fallback iframe)
     vids.forEach(v => {
       if (v) {
         if (typeof v.pause === 'function') v.pause();
@@ -1886,35 +2200,117 @@ function loadActiveVideoSource() {
     pulpitImgs.forEach(img => { if (img) { img.classList.add('hidden'); img.style.display = 'none'; } });
     ytWraps.forEach(w => { if (w) { w.classList.remove('hidden'); w.style.display = 'flex'; } });
 
-    const startSec = (clip && typeof clip.startSec === 'number') ? clip.startSec : 3376;
-    const originParam = (window.location && window.location.origin && window.location.origin !== 'null') ? ('&origin=' + encodeURIComponent(window.location.origin)) : '';
-    const embedUrl = 'https://www.youtube.com/embed/' + currentYouTubeId + '?enablejsapi=1&autoplay=1&mute=0&playsinline=1&rel=0&controls=1&modestbranding=1&start=' + startSec + originParam;
+    hideModalYtError();
 
-    ytIframes.forEach(iframe => {
-      if (iframe) {
-        iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
-        iframe.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture');
-        
-        const curLoaded = iframe.getAttribute('data-loaded-yt') || '';
-        const curStart = iframe.getAttribute('data-loaded-start') || '';
-        
-        if (curLoaded === currentYouTubeId && curStart === String(startSec) && iframe.src) {
-          sendYtCommand(iframe.id, 'seekTo', [startSec, true]);
-          if (isPlaying) sendYtCommand(iframe.id, 'playVideo');
-          else sendYtCommand(iframe.id, 'pauseVideo');
-          if (!isMuted) {
-            sendYtCommand(iframe.id, 'unMute');
-            sendYtCommand(iframe.id, 'setVolume', [100]);
+    // Clamp startSec so it NEVER seeks past actual video length
+    const rawStart = (clip && typeof clip.startSec === 'number') ? clip.startSec : 0;
+    const totalLen = (window.loadedYouTubeMeta && window.loadedYouTubeMeta.id === currentYouTubeId && window.loadedYouTubeMeta.lengthSeconds > 0)
+      ? window.loadedYouTubeMeta.lengthSeconds : 0;
+    const startSec = (totalLen > 0) ? Math.min(rawStart, Math.max(0, totalLen - 10)) : rawStart;
+
+    const originParam = (window.location && window.location.origin && window.location.origin !== 'null' && !window.location.origin.startsWith('file:'))
+      ? ('&origin=' + encodeURIComponent(window.location.origin))
+      : '';
+    const embedUrl = `https://www.youtube.com/embed/${currentYouTubeId}?enablejsapi=1&autoplay=1&mute=${isMuted ? 1 : 0}&playsinline=1&rel=0&controls=1&modestbranding=1&start=${startSec}${originParam}`;
+
+    // If metadata already knows it's private or restricted, notify nicely
+    if (window.loadedYouTubeMeta && window.loadedYouTubeMeta.id === currentYouTubeId) {
+      if (window.loadedYouTubeMeta.status === 'LOGIN_REQUIRED') {
+        showModalYtError('비공개 동영상입니다', '유튜브에서 비공개로 설정된 영상은 외부에서 불러올 수 없습니다. 공개 또는 일부 공개 설정을 확인해 주세요.');
+      } else if (window.loadedYouTubeMeta.playableInEmbed === false) {
+        showModalYtError('외부 재생(퍼가기)이 제한된 영상입니다', window.loadedYouTubeMeta.reason || '유튜브 스튜디오 설정에서 [퍼가기 허용]을 켜시거나, 직접 영상 파일(MP4)을 업로드해 주세요.');
+      }
+    }
+
+    const iframe = ensureModalYtContainerClean();
+    if (iframe) {
+      iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+      iframe.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share');
+
+      // Prefer official YT.Player API when ready
+      if (window.YT && window.YT.Player && window.ytPlayers && window.ytPlayers.modal && typeof window.ytPlayers.modal.loadVideoById === 'function') {
+        try {
+          const loadedVid = iframe.getAttribute('data-loaded-yt') || '';
+          if (loadedVid === currentYouTubeId) {
+            window.ytPlayers.modal.seekTo(startSec, true);
+            if (isPlaying) window.ytPlayers.modal.playVideo();
+            else window.ytPlayers.modal.pauseVideo();
           } else {
-            sendYtCommand(iframe.id, 'mute');
+            iframe.setAttribute('data-loaded-yt', currentYouTubeId);
+            window.ytPlayers.modal.loadVideoById({ videoId: currentYouTubeId, startSeconds: startSec });
           }
-        } else {
-          iframe.setAttribute('data-loaded-yt', currentYouTubeId);
           iframe.setAttribute('data-loaded-start', String(startSec));
-          iframe.src = embedUrl;
+          if (!isMuted) {
+            window.ytPlayers.modal.unMute();
+            window.ytPlayers.modal.setVolume(100);
+          } else {
+            window.ytPlayers.modal.mute();
+          }
+          updateModeButtons('youtube');
+          return;
+        } catch (err) {
+          console.log('YT.Player loadVideoById fallback:', err);
         }
       }
-    });
+
+      const curLoaded = iframe.getAttribute('data-loaded-yt') || '';
+      const curStart = iframe.getAttribute('data-loaded-start') || '';
+      if (curLoaded !== currentYouTubeId || curStart !== String(startSec) || !iframe.src || iframe.src === 'about:blank') {
+        iframe.setAttribute('data-loaded-yt', currentYouTubeId);
+        iframe.setAttribute('data-loaded-start', String(startSec));
+        iframe.src = embedUrl;
+
+        if (window.YT && window.YT.Player) {
+          try {
+            window.ytPlayers.modal = new YT.Player('modal-yt-iframe', {
+              events: {
+                onReady: (ev) => {
+                  try {
+                    const dur = ev.target.getDuration ? ev.target.getDuration() : 0;
+                    if (dur > 0 && window.loadedYouTubeMeta && window.loadedYouTubeMeta.id === currentYouTubeId && !window.loadedYouTubeMeta.lengthSeconds) {
+                      window.loadedYouTubeMeta.lengthSeconds = Math.floor(dur);
+                    }
+                    if (!isMuted) {
+                      ev.target.unMute();
+                      ev.target.setVolume(100);
+                    }
+                    if (currentPlaybackRate && ev.target.setPlaybackRate) {
+                      ev.target.setPlaybackRate(currentPlaybackRate);
+                    }
+                  } catch (_) {}
+                },
+                onStateChange: (ev) => {
+                  if (ev.data === YT.PlayerState.PLAYING) {
+                    hideModalYtError();
+                    isPlaying = true;
+                    updatePlayIcons(true);
+                  } else if (ev.data === YT.PlayerState.PAUSED) {
+                    isPlaying = false;
+                    updatePlayIcons(false);
+                  }
+                },
+                onError: (ev) => {
+                  const code = ev.data;
+                  if (code === 100) {
+                    showModalYtError('삭제되었거나 비공개된 영상입니다 (오류 100)', '유튜브 영상이 공개 또는 일부 공개 상태인지 확인해 주세요.');
+                  } else if (code === 101 || code === 150 || code === 153) {
+                    showModalYtError(`외부 사이트 재생이 제한된 영상입니다 (오류 ${code})`, '영상 소유자가 외부 퍼가기를 허용하지 않았거나 브라우징 제한이 걸린 영상입니다.');
+                  } else {
+                    showModalYtError(`유튜브 영상을 불러오지 못했습니다 (오류 ${code})`, '유튜브 링크를 다시 확인하거나 직접 파일(MP4)을 올려 작업해 주세요.');
+                  }
+                }
+              }
+            });
+          } catch (e) {
+            console.log('YT.Player init notice:', e);
+          }
+        }
+      } else {
+        sendYtCommand('modal-yt-iframe', 'seekTo', [startSec, true]);
+        if (isPlaying) sendYtCommand('modal-yt-iframe', 'playVideo');
+        else sendYtCommand('modal-yt-iframe', 'pauseVideo');
+      }
+    }
 
     updateModeButtons('youtube');
   }
@@ -1996,13 +2392,51 @@ function selectStudioClip(num) {
 }
 
 function sendYtCommand(iframeId, func, args = []) {
+  if (iframeId === 'modal-yt-iframe' && window.ytPlayers && window.ytPlayers.modal && typeof window.ytPlayers.modal[func] === 'function') {
+    try {
+      window.ytPlayers.modal[func](...(args || []));
+      return;
+    } catch (_) {}
+  }
   const iframe = document.getElementById(iframeId);
   if (!iframe || !iframe.contentWindow) return;
-  iframe.contentWindow.postMessage(JSON.stringify({
-    event: 'command',
-    func: func,
-    args: args
-  }), '*');
+  try {
+    iframe.contentWindow.postMessage(JSON.stringify({
+      event: 'command',
+      func: func,
+      args: args
+    }), '*');
+  } catch (_) {}
+}
+
+function playStudioVideo(startSec) {
+  isPlaying = true;
+  updatePlayIcons(true);
+  if (typeof startSec === 'number') {
+    sendYtCommand('modal-yt-iframe', 'seekTo', [startSec, true]);
+  }
+  sendYtCommand('modal-yt-iframe', 'playVideo');
+  if (!isMuted) {
+    sendYtCommand('modal-yt-iframe', 'unMute');
+    sendYtCommand('modal-yt-iframe', 'setVolume', [100]);
+  }
+  startPlaybackTimer();
+}
+
+function pauseStudioVideo() {
+  isPlaying = false;
+  updatePlayIcons(false);
+  stopPlaybackTimer();
+  sendYtCommand('studio-yt-iframe', 'pauseVideo');
+  sendYtCommand('modal-yt-iframe', 'pauseVideo');
+  if (window.ytPlayers && window.ytPlayers.step1 && typeof window.ytPlayers.step1.pauseVideo === 'function') {
+    try { window.ytPlayers.step1.pauseVideo(); } catch (_) {}
+  }
+  if (window.ytPlayers && window.ytPlayers.preview && typeof window.ytPlayers.preview.pauseVideo === 'function') {
+    try { window.ytPlayers.preview.pauseVideo(); } catch (_) {}
+  }
+  const vids = [document.getElementById('studio-video'), document.getElementById('modal-studio-video')];
+  vids.forEach(v => { if (v && typeof v.pause === 'function') v.pause(); });
 }
 
 function toggleStudioPlay() {
@@ -2276,6 +2710,19 @@ function seekModalStudioVideo(e) {
   const pct = Math.max(0, Math.min(1, clickX / rect.width));
   clipElapsedSec = Math.floor(pct * 45);
   updateSubtitlesForCurrentTime(clipElapsedSec);
+
+  const clip = (studioClips && studioClips[currentClipIndex]) ? studioClips[currentClipIndex] : null;
+  if (clip && clip.scenes) {
+    let sceneIdx = 0;
+    if (clipElapsedSec >= 40) sceneIdx = 3;
+    else if (clipElapsedSec >= 25) sceneIdx = 2;
+    else if (clipElapsedSec >= 10) sceneIdx = 1;
+    const sc = clip.scenes[sceneIdx];
+    if (sc && typeof sc.videoSec === 'number') {
+      const offset = Math.max(0, clipElapsedSec - sc.start);
+      sendYtCommand('modal-yt-iframe', 'seekTo', [sc.videoSec + offset, true]);
+    }
+  }
 }
 
 // ================= 5 MOBILE LAYOUT STYLES =================
@@ -2628,7 +3075,7 @@ function openYouTubeModal() {
     const input = document.getElementById('modal-youtube-url-input');
     if (input) {
       if (!input.value || input.value.trim() === '') {
-        input.value = currentYouTubeId ? `https://www.youtube.com/watch?v=${currentYouTubeId}` : 'https://youtube.com/live/F3lRIXNF1V8?feature=share';
+        input.value = currentYouTubeId ? `https://www.youtube.com/watch?v=${currentYouTubeId}` : 'https://www.youtube.com/watch?v=0flkGN6utkY';
       }
       if (typeof handleModalYouTubeInput === 'function') {
         handleModalYouTubeInput(input.value);
@@ -3333,100 +3780,100 @@ async function downloadAll10MinistryAssetsZip() {
 // ================= SEOLGYO AI SHORTS MULTI-STEP WORKFLOW CONTROLLER ==========
 // ============================================================================
 
-const SHORTS_CANDIDATES = [
+let SHORTS_CANDIDATES = [
   {
     id: 1,
     t1: "하나님 앞에서",
     t2: "체면 버려라",
-    time_str: "56:16 - 57:06",
+    time_str: "14:10 - 15:00",
     duration: "50초",
     desc: "체면 문화에 얽매이지 말고 하나님 앞에서는 눈치 보지 말아야 한다는 메시지.",
-    start_sec: 3376,
-    end_sec: 3426,
-    quote: "체면 눈치 보지 않습니다. 체면을 차리지 않고 내가 하나님 앞에서 정직하게 서리라!"
+    start_sec: 850,
+    end_sec: 900,
+    quote: "체면을 차리지 않고 내가 하나님 앞에서 정직하게 서리라!"
   },
   {
     id: 2,
     t1: "짜증나는 사람",
     t2: "옆에 있으면",
-    time_str: "58:33 - 59:27",
+    time_str: "18:30 - 19:24",
     duration: "54초",
-    desc: "짜증과 불평이 많은 사람 곁에 있으면 영적으로 전염되어 우울과 불안이 옮겨온다는 경고.",
-    start_sec: 3513,
-    end_sec: 3567,
+    desc: "불평이 많은 사람 곁에 있으면 영적으로 전염되어 우울과 불안이 옮겨온다는 경고.",
+    start_sec: 1110,
+    end_sec: 1164,
     quote: "짜증과 불평을 멈추고 감사의 언어로 영적 바이러스를 이겨내십시오."
   },
   {
     id: 3,
     t1: "빛이 있는 상자",
     t2: "쥐는 살았다",
-    time_str: "70:01 - 70:42",
+    time_str: "24:00 - 24:41",
     duration: "41초",
-    desc: "어둠 속 쥐는 죽고 빛이 들어간 쥐는 살아남았다는 실험으로 감사와 소망의 힘을 설명한다.",
-    start_sec: 4201,
-    end_sec: 4242,
+    desc: "어둠 속 쥐는 죽고 빛이 들어간 쥐는 살아남았다는 예화로 소망의 힘을 설명합니다.",
+    start_sec: 1440,
+    end_sec: 1481,
     quote: "한 줄기 빛과 소망이 있을 때 어떤 절망 속에서도 영혼은 반드시 살아납니다."
   },
   {
     id: 4,
     t1: "다윗처럼",
     t2: "먼저 감사하라",
-    time_str: "51:08 - 52:15",
+    time_str: "29:15 - 30:23",
     duration: "1분 8초",
-    desc: "역대상 16장 말씀을 통해 다윗이 백성들보다 먼저 여호와께 감사하게 했던 본을 설명한다.",
-    start_sec: 3068,
-    end_sec: 3135,
+    desc: "다윗이 백성들보다 먼저 여호와께 감사하게 했던 믿음의 본을 설명합니다.",
+    start_sec: 1755,
+    end_sec: 1823,
     quote: "기도의 문을 열기 전에 먼저 감사의 찬양으로 하나님의 보좌를 향하십시오."
   },
   {
     id: 5,
-    t1: "싫어 싫어",
-    t2: "그 사람에게 필요한 말",
-    time_str: "61:50 - 63:05",
+    t1: "불평 대신",
+    t2: "필요한 말 한마디",
+    time_str: "34:20 - 35:35",
     duration: "1분 15초",
-    desc: "투덜이 스머프처럼 매사 거부하는 사람에게 필요한 것은 바로 감사의 고백이라는 메시지.",
-    start_sec: 3710,
-    end_sec: 3785,
+    desc: "매사 거부하는 사람에게 필요한 것은 바로 감사의 고백이라는 메시지.",
+    start_sec: 2060,
+    end_sec: 2135,
     quote: "불평의 입술을 닫고 '주님 감사합니다'를 선포할 때 인생의 저주가 끊어집니다."
   },
   {
     id: 6,
     t1: "비가 와도",
     t2: "감사합니다",
-    time_str: "72:41 - 75:35",
-    duration: "2분 54초",
-    desc: "예수님의 십자가 은혜와 구원, 영원한 나라를 소유한 은혜를 깨달을 때 어떤 상황에서도 감사할 수 있다는 것을 실제...",
-    start_sec: 4361,
-    end_sec: 4535,
-    quote: "비가 오든 바람이 불든 나를 구원하신 주님의 은혜 하나만으로 우리는 온전히 감사합니다."
+    time_str: "40:10 - 41:40",
+    duration: "1분 30초",
+    desc: "십자가 은혜와 구원을 깨달을 때 어떤 상황에서도 감사할 수 있음을 전합니다.",
+    start_sec: 2410,
+    end_sec: 2500,
+    quote: "비가 오든 바람이 불든 나를 구원하신 주님의 은혜만으로 온전히 감사합니다."
   },
   {
     id: 7,
     t1: "감사는",
     t2: "100% 믿음이다",
-    time_str: "59:32 - 71:58",
+    time_str: "46:00 - 47:00",
     duration: "1분",
-    desc: "열 명 중 한 명의 감사, 감사의 비율, 감사가 주는 영적 건강까지 이어지는 감사 신앙 선언.",
-    start_sec: 3572,
-    end_sec: 4318,
+    desc: "감사가 주는 영적 건강과 온전한 믿음의 고백을 선포하는 핵심 장면입니다.",
+    start_sec: 2760,
+    end_sec: 2820,
     quote: "감사는 환경의 열매가 아니라 하나님을 향한 온전한 신뢰에서 맺히는 믿음의 고백입니다."
   },
   {
     id: 8,
     t1: "익숙한 안주를",
     t2: "털고 일어나라",
-    time_str: "45:10 - 46:50",
+    time_str: "52:10 - 53:15",
     duration: "1분 5초",
-    desc: "머무르는 안주에는 기적이 없습니다. 익숙한 불안의 자리를 털고 일어나 복의 근원으로 전진하는 거룩한 결단.",
-    start_sec: 2710,
-    end_sec: 2810,
-    quote: "안주의 자리를 박차고 일어날 때 홍해가 갈라지고 광야에 기적의 식탁이 차려집니다."
+    desc: "익숙한 불안의 자리를 털고 일어나 복의 근원으로 전진하는 거룩한 결단.",
+    start_sec: 3130,
+    end_sec: 3195,
+    quote: "안주의 자리를 박차고 일어날 때 홍해가 갈라지고 기적의 식탁이 차려집니다."
   }
 ];
 
 let selectedShortsCandidateId = 1;
 let selectedShortsTemplateId = 1;
-let selectedSubtitleOption = true; // Default: 자막 넣기 (Screenshot 2)
+let selectedSubtitleOption = true;
 window.currentShortsStep = 'input';
 
 function initShortsViewStep() {
@@ -3445,7 +3892,17 @@ function initShortsViewStep() {
   if (stepStudio) stepStudio.classList.toggle('hidden', step !== 'studio');
   if (viewMyShorts) viewMyShorts.classList.add('hidden');
 
-  if (step === 'studio' && typeof loadActiveVideoSource === 'function') {
+  if (step === 'input') {
+    const ytInput = document.getElementById('shorts-flow-yt-input');
+    if (ytInput && ytInput.value.trim()) {
+      const id = extractYouTubeId(ytInput.value.trim());
+      if (id && (!window.loadedYouTubeMeta || window.loadedYouTubeMeta.id !== id)) {
+        fetchYouTubeVideoTitle(id);
+      } else if (id && window.loadedYouTubeMeta) {
+        updateShortsStep1PreviewUI(window.loadedYouTubeMeta, 'loaded');
+      }
+    }
+  } else if (step === 'studio' && typeof loadActiveVideoSource === 'function') {
     loadActiveVideoSource();
   }
 }
@@ -3472,6 +3929,7 @@ function switchShortsMainTab(tab) {
 
     if (window.currentShortsStep === 'studio' && stepStudio) {
       stepStudio.classList.remove('hidden');
+      loadActiveVideoSource();
     } else if (window.currentShortsStep === 'select' && stepSelect) {
       stepSelect.classList.remove('hidden');
     } else {
@@ -3509,29 +3967,213 @@ function selectShortsFlowTemplate(tplId) {
   }
 }
 
+async function pasteToShortsFlowYtInput() {
+  const input = document.getElementById('shorts-flow-yt-input');
+  if (!input) return;
+  try {
+    if (navigator.clipboard && navigator.clipboard.readText) {
+      const text = await navigator.clipboard.readText();
+      if (text && text.trim().length > 0) {
+        input.value = text.trim();
+        handleShortsFlowYouTubeInput(input.value);
+        showToast('📋 유튜브 링크가 붙여넣어졌습니다!', '✨');
+        return;
+      }
+    }
+  } catch (e) {
+    console.warn(e);
+  }
+  input.focus();
+  showToast('입력창에 Ctrl+V (또는 Cmd+V)로 링크를 붙여넣어 주세요.', 'ℹ️');
+}
+
 function handleShortsFlowYouTubeInput(val) {
   const id = extractYouTubeId(val);
   if (id) {
     currentYouTubeId = id;
     currentInputMode = 'yt';
-    fetchYouTubeVideoTitle(id);
     const hubInput = document.getElementById('hub-yt-url-input');
     if (hubInput) hubInput.value = val;
     const modalInput = document.getElementById('modal-youtube-url-input');
     if (modalInput) modalInput.value = val;
+    fetchYouTubeVideoTitle(id);
+  } else {
+    updateShortsStep1PreviewUI({ id: '' }, 'invalid');
   }
 }
 
-function startShortsStepAnalysis() {
+function loadStep1PreviewPlayer(id) {
+  const host = document.getElementById('shorts-step1-yt-player');
+  if (!host || !id) return;
+  const originParam = (window.location && window.location.origin && window.location.origin !== 'null' && !window.location.origin.startsWith('file:'))
+    ? ('&origin=' + encodeURIComponent(window.location.origin))
+    : '';
+  host.innerHTML = `<iframe id="shorts-step1-yt-iframe" class="w-full h-full" src="https://www.youtube.com/embed/${id}?enablejsapi=1&autoplay=1&playsinline=1&rel=0&controls=1&modestbranding=1${originParam}" frameborder="0" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>`;
+}
+
+function toggleStep1YtPreview() {
+  const wrap = document.getElementById('shorts-step1-yt-player-wrap');
+  const btn = document.getElementById('shorts-step1-preview-btn');
   const ytInput = document.getElementById('shorts-flow-yt-input');
-  if (ytInput && ytInput.value.trim()) {
-    const id = extractYouTubeId(ytInput.value.trim());
-    if (id) {
-      currentYouTubeId = id;
-      currentInputMode = 'yt';
-      fetchYouTubeVideoTitle(id);
-    }
+  const id = extractYouTubeId(ytInput ? ytInput.value : '') || currentYouTubeId;
+  if (!wrap) return;
+
+  if (!id) {
+    showToast('먼저 유효한 유튜브 링크를 입력해 주세요.', '⚠️');
+    return;
   }
+
+  const willOpen = wrap.classList.contains('hidden');
+  if (willOpen) {
+    wrap.classList.remove('hidden');
+    loadStep1PreviewPlayer(id);
+    if (btn) btn.innerHTML = '<span>⏹</span><span>미리보기 닫기</span>';
+  } else {
+    wrap.classList.add('hidden');
+    const host = document.getElementById('shorts-step1-yt-player');
+    if (host) host.innerHTML = '';
+    if (btn) btn.innerHTML = '<span>▶</span><span>영상 미리보기</span>';
+  }
+}
+
+function buildDynamicShortsCandidates(meta) {
+  const titleBase = (currentYouTubeTitle || (meta && meta.title) || '주일 설교 말씀').replace(/[\[\]"']/g, '').trim();
+  const totalSec = (meta && meta.lengthSeconds > 0)
+    ? meta.lengthSeconds
+    : ((sermonPresets[currentYouTubeId] && sermonPresets[currentYouTubeId].lengthSeconds) ? sermonPresets[currentYouTubeId].lengthSeconds : 600);
+  const captions = (meta && Array.isArray(meta.captions)) ? meta.captions : [];
+
+  const themes = [
+    { t1: "하나님 앞에서", t2: "체면 버려라", desc: "체면 문화에 얽매이지 말고 하나님 앞에서는 눈치 보지 말아야 한다는 메시지.", quote: "체면을 차리지 않고 내가 하나님 앞에서 정직하게 서리라!" },
+    { t1: titleBase.slice(0, 12), t2: "감사의 결단", desc: "불평과 염려를 멈추고 믿음으로 감사를 선포할 때 영혼의 돌파가 시작됩니다.", quote: "감사는 환경의 결과가 아니라 믿음의 결단입니다." },
+    { t1: "어둠을 이기는", t2: "한 줄기 빛", desc: "절망의 자리에서도 소망의 빛을 붙들면 영혼은 반드시 살아납니다.", quote: "한 줄기 빛과 소망이 있을 때 어떤 절망 속에서도 살아납니다." },
+    { t1: "기도보다 먼저", t2: "드리는 감사", desc: "응답받기 전에 먼저 감사의 찬양으로 하나님의 보좌를 향하는 믿음의 원리.", quote: "기도의 문을 열기 전에 먼저 감사의 찬양으로 주를 향하십시오." },
+    { t1: "내 힘을 뺄 때", t2: "일하시는 주님", desc: "내 계산이 끝나는 바로 그 자리에서 하나님의 기적이 시작됩니다.", quote: "인간의 계산이 끝나는 자리가 하나님의 기적의 무대입니다." },
+    { t1: "어떤 상황에도", t2: "감사합니다", desc: "나를 구원하신 십자가 은혜 하나만으로 어떤 형편에서도 감사할 수 있습니다.", quote: "비가 오든 바람이 불든 주님의 은혜만으로 온전히 감사합니다." },
+    { t1: "감사는 곧", t2: "100% 믿음이다", desc: "감사는 영혼의 건강이자 하나님을 향한 온전한 신뢰의 고백입니다.", quote: "감사는 하나님을 향한 온전한 신뢰에서 맺히는 믿음의 고백입니다." },
+    { t1: "익숙한 안주를", t2: "털고 일어나라", desc: "머무르는 안주를 깨고 약속의 땅으로 전진하는 거룩한 결단의 말씀.", quote: "안주의 자리를 박차고 일어날 때 기적의 식탁이 차려집니다." }
+  ];
+
+  const isShort = totalSec <= 90;
+  const startOffset = isShort ? 0 : Math.floor(totalSec * 0.12);
+  const usableSpan = isShort ? Math.max(15, totalSec) : Math.max(80, Math.floor(totalSec * 0.76));
+
+  SHORTS_CANDIDATES = themes.map((item, idx) => {
+    let sSec = isShort
+      ? Math.min(Math.max(0, totalSec - 15), Math.floor((idx / 8) * Math.max(0, totalSec - 15)))
+      : Math.min(Math.max(0, totalSec - 30), startOffset + Math.floor((idx / 8) * usableSpan));
+    let dur = isShort ? Math.min(totalSec, 45) : (45 + (idx % 3) * 8);
+    let eSec = Math.min(totalSec, sSec + dur);
+    if (eSec <= sSec) eSec = Math.min(totalSec, sSec + 15);
+
+    let capQuote = item.quote;
+    let capDesc = item.desc;
+    if (captions.length > 0) {
+      const segCaps = captions.filter(c => c.start >= sSec && c.start <= eSec);
+      if (segCaps.length > 0) {
+        const joined = cleanPastoralSpeech(segCaps.map(c => c.text).join(' '));
+        if (joined.length > 8) {
+          capQuote = joined.slice(0, 75);
+          capDesc = `[실제 자막 추출] ${joined.slice(0, 95)}...`;
+        }
+      }
+    }
+
+    return {
+      id: idx + 1,
+      t1: item.t1,
+      t2: item.t2,
+      time_str: `${formatTimestampShort(sSec)} - ${formatTimestampShort(eSec)}`,
+      duration: `${Math.max(10, eSec - sSec)}초`,
+      desc: capDesc,
+      start_sec: sSec,
+      end_sec: eSec,
+      quote: capQuote
+    };
+  });
+}
+
+function renderShortsCandidateCards() {
+  const grid = document.getElementById('shorts-candidates-grid');
+  if (!grid) return;
+
+  const churchName = document.getElementById('shorts-flow-church-input')?.value.trim() || '복의근원 관유중앙교회';
+
+  grid.innerHTML = SHORTS_CANDIDATES.map(c => {
+    const isSel = c.id === selectedShortsCandidateId;
+    const cardCls = isSel
+      ? 'candidate-card rounded-2xl border-2 border-blue-600 bg-blue-50/20 ring-2 ring-blue-500/20 shadow-md p-5 cursor-pointer transition-all relative flex flex-col justify-between'
+      : 'candidate-card rounded-2xl border border-slate-200/90 bg-white hover:border-slate-300 shadow-2xs p-5 cursor-pointer transition-all relative flex flex-col justify-between';
+    const chkCls = isSel
+      ? 'w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-black shadow-2xs transition-colors'
+      : 'w-6 h-6 rounded-full border-2 border-slate-300 text-transparent flex items-center justify-center text-xs font-black shadow-2xs transition-colors';
+
+    return `
+      <div id="candidate-card-${c.id}" onclick="selectCandidateCard(${c.id})" class="${cardCls}">
+        <div class="absolute top-4 right-4 z-10">
+          <div id="candidate-chk-${c.id}" class="${chkCls}">${isSel ? '✓' : ''}</div>
+        </div>
+        <div>
+          <div class="w-36 h-48 rounded-2xl bg-slate-950 mx-auto p-3.5 flex flex-col justify-between text-center shadow-md border border-slate-800 my-2 relative overflow-hidden">
+            <img src="https://img.youtube.com/vi/${currentYouTubeId}/hqdefault.jpg" alt="" class="absolute inset-0 w-full h-full object-cover opacity-30" />
+            <div class="relative z-10 text-[11px] font-black leading-snug">
+              <span id="preview-t1-${c.id}" class="text-white block drop-shadow">${c.t1}</span>
+              <span id="preview-t2-${c.id}" class="text-amber-400 font-extrabold block text-[13px] mt-0.5 drop-shadow">${c.t2}</span>
+            </div>
+            <div class="relative z-10 opacity-85 my-auto">
+              <div class="w-8 h-8 mx-auto rounded-full bg-black/60 border border-white/30 flex items-center justify-center text-xs">▶</div>
+            </div>
+            <div class="relative z-10 text-[7.5px] text-slate-200 border border-white/25 bg-black/50 rounded px-1.5 py-0.5 inline-block mx-auto">
+              ${churchName}
+            </div>
+          </div>
+          <div class="flex items-center gap-2 mt-4 mb-1">
+            <span class="text-[12px] font-bold text-slate-500">${c.time_str} · ${c.duration}</span>
+          </div>
+          <p class="text-[13px] text-slate-600 font-medium leading-relaxed mb-2.5">${c.desc}</p>
+          <div class="mb-3">
+            <button type="button" onclick="previewCandidateClip(${c.id}, event)"
+              class="inline-flex items-center gap-1 text-[12px] text-blue-600 font-bold hover:underline cursor-pointer">
+              <span>▶</span>
+              <span>미리보기</span>
+            </button>
+          </div>
+        </div>
+        <div class="mt-2 pt-3.5 border-t border-slate-100" onclick="event.stopPropagation()">
+          <label class="block text-[11.5px] font-bold text-slate-500 mb-1.5">제목 (직접 수정 가능)</label>
+          <input id="candidate-t1-${c.id}" type="text" value="${c.t1}"
+            oninput="onCandidateTitleInput(${c.id}, this.value, 1)"
+            class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[13px] font-bold text-slate-800 focus:bg-white focus:border-blue-500 outline-none transition-colors" />
+          <input id="candidate-t2-${c.id}" type="text" value="${c.t2}"
+            oninput="onCandidateTitleInput(${c.id}, this.value, 2)"
+            class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[13px] font-black text-amber-600 focus:bg-white focus:border-blue-500 outline-none transition-colors mt-1.5" />
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function startShortsStepAnalysis() {
+  const ytInput = document.getElementById('shorts-flow-yt-input');
+  const rawVal = ytInput ? ytInput.value.trim() : '';
+  const id = extractYouTubeId(rawVal);
+
+  if (!id) {
+    showToast('⚠️ 올바른 유튜브 영상 링크를 먼저 입력해 주세요.', '⚠️');
+    updateShortsStep1PreviewUI({ id: '' }, 'invalid');
+    if (ytInput) ytInput.focus();
+    return;
+  }
+
+  // Close inline preview if open so audio doesn't double-play
+  const step1Wrap = document.getElementById('shorts-step1-yt-player-wrap');
+  if (step1Wrap && !step1Wrap.classList.contains('hidden')) {
+    toggleStep1YtPreview();
+  }
+
+  currentYouTubeId = id;
+  currentInputMode = 'yt';
+
   const stepInput = document.getElementById('shorts-step-input');
   const stepAnalyzing = document.getElementById('shorts-step-analyzing');
   const stepSelect = document.getElementById('shorts-step-select');
@@ -3541,39 +4183,55 @@ function startShortsStepAnalysis() {
   if (stepAnalyzing) stepAnalyzing.classList.remove('hidden');
   window.currentShortsStep = 'analyzing';
 
-  let progress = 12;
-  if (progressBar) progressBar.style.width = '12%';
+  let progress = 15;
+  if (progressBar) progressBar.style.width = '15%';
 
   const interval = setInterval(() => {
-    progress += Math.floor(Math.random() * 15) + 12;
-    if (progress > 95) progress = 95;
+    progress += Math.floor(Math.random() * 14) + 10;
+    if (progress > 92) progress = 92;
     if (progressBar) progressBar.style.width = progress + '%';
   }, 220);
+
+  // Fetch real metadata (title, duration, embeddability, captions) before rendering candidates
+  let meta = null;
+  try {
+    meta = await fetchYouTubeVideoTitle(id);
+  } catch (_) {}
 
   setTimeout(() => {
     clearInterval(interval);
     if (progressBar) progressBar.style.width = '100%';
 
+    // Build dynamic candidate cards & studio clips from the actual loaded YouTube video
+    buildDynamicShortsCandidates(meta || window.loadedYouTubeMeta);
+    selectedShortsCandidateId = 1;
+    renderShortsCandidateCards();
+    studioClips = generate10ShortsSuite(currentYouTubeTitle, currentYouTubeScripture, []);
+    renderAllStudioDecks();
+
     setTimeout(() => {
       if (stepAnalyzing) stepAnalyzing.classList.add('hidden');
       if (stepSelect) stepSelect.classList.remove('hidden');
       window.currentShortsStep = 'select';
-      if (typeof showToast === 'function') {
-        showToast('✨ 강력한 8개 쇼츠 구간 추출이 완료되었습니다!', '🎬');
+
+      if (meta && (meta.status === 'LOGIN_REQUIRED' || meta.playableInEmbed === false)) {
+        showToast('⚠️ 비공개 또는 외부 재생 제한 영상입니다. 미리보기에서 확인해 주세요.', '⚠️');
+      } else if (typeof showToast === 'function') {
+        showToast(`✨ '${currentYouTubeTitle}' 영상에서 8개 쇼츠 구간 추출 완료!`, '🎬');
       }
       const viewShorts = document.getElementById('view-shorts');
       if (viewShorts) viewShorts.scrollIntoView({ behavior: 'smooth' });
-    }, 350);
-  }, 2000);
+    }, 300);
+  }, 1100);
 }
 
 function selectCandidateCard(cardId) {
   selectedShortsCandidateId = cardId;
-  for (let i = 1; i <= 8; i++) {
-    const card = document.getElementById(`candidate-card-${i}`);
-    const chk = document.getElementById(`candidate-chk-${i}`);
+  SHORTS_CANDIDATES.forEach(c => {
+    const card = document.getElementById(`candidate-card-${c.id}`);
+    const chk = document.getElementById(`candidate-chk-${c.id}`);
     if (card && chk) {
-      if (i === cardId) {
+      if (c.id === cardId) {
         card.className = 'candidate-card rounded-2xl border-2 border-blue-600 bg-blue-50/20 ring-2 ring-blue-500/20 shadow-md p-5 cursor-pointer transition-all relative flex flex-col justify-between';
         chk.className = 'w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-black shadow-2xs transition-colors';
         chk.textContent = '✓';
@@ -3583,7 +4241,7 @@ function selectCandidateCard(cardId) {
         chk.textContent = '';
       }
     }
-  }
+  });
 
   const counter = document.getElementById('shorts-selection-counter');
   if (counter) counter.textContent = '1개 선택됨';
@@ -3604,15 +4262,82 @@ function onCandidateTitleInput(cardId, val, lineNum) {
   }
 }
 
+let _activePreviewCandId = 1;
+
+function openSegmentPreviewModal({ ytId, startSec, endSec, title, timeLabel, quote, candId }) {
+  const modal = document.getElementById('shorts-segment-preview-modal');
+  const container = document.getElementById('seg-preview-yt-container');
+  const errBox = document.getElementById('seg-preview-error-box');
+  const errMsg = document.getElementById('seg-preview-error-msg');
+  const directLink = document.getElementById('seg-preview-direct-link');
+  const ytLink = document.getElementById('seg-preview-yt-link');
+  const titleEl = document.getElementById('seg-preview-title');
+  const timeBadge = document.getElementById('seg-preview-time-badge');
+  const quoteEl = document.getElementById('seg-preview-quote');
+
+  _activePreviewCandId = candId || selectedShortsCandidateId || 1;
+  const targetVid = ytId || currentYouTubeId;
+  const sSec = Math.max(0, Math.floor(startSec || 0));
+
+  if (titleEl) titleEl.textContent = title || currentYouTubeTitle || '선택된 쇼츠 구간 미리보기';
+  if (timeBadge) timeBadge.textContent = timeLabel || `${formatTimestampShort(sSec)} - ${formatTimestampShort(endSec || sSec + 45)}`;
+  if (quoteEl) quoteEl.textContent = quote ? `“${quote}”` : '선택된 설교 구간을 영상과 소리로 직접 확인해 보세요.';
+
+  const ytUrl = `https://www.youtube.com/watch?v=${targetVid}&t=${sSec}s`;
+  if (directLink) directLink.href = ytUrl;
+  if (ytLink) ytLink.href = ytUrl;
+
+  if (errBox) { errBox.classList.add('hidden'); errBox.classList.remove('flex'); }
+
+  if (window.loadedYouTubeMeta && window.loadedYouTubeMeta.id === targetVid && (window.loadedYouTubeMeta.status === 'LOGIN_REQUIRED' || window.loadedYouTubeMeta.playableInEmbed === false)) {
+    if (errBox) { errBox.classList.remove('hidden'); errBox.classList.add('flex'); }
+    if (errMsg) errMsg.textContent = window.loadedYouTubeMeta.reason || '비공개 영상이거나 외부 퍼가기가 제한된 영상입니다.';
+  }
+
+  if (container) {
+    const originParam = (window.location && window.location.origin && window.location.origin !== 'null' && !window.location.origin.startsWith('file:'))
+      ? ('&origin=' + encodeURIComponent(window.location.origin))
+      : '';
+    container.innerHTML = `<iframe id="seg-preview-yt-iframe" class="w-full h-full" src="https://www.youtube.com/embed/${targetVid}?enablejsapi=1&autoplay=1&playsinline=1&rel=0&controls=1&modestbranding=1&start=${sSec}${originParam}" frameborder="0" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>`;
+  }
+
+  if (modal) {
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    modal.style.display = 'flex';
+  }
+}
+
+function closeSegmentPreviewModal() {
+  const modal = document.getElementById('shorts-segment-preview-modal');
+  const container = document.getElementById('seg-preview-yt-container');
+  if (container) container.innerHTML = '';
+  if (modal) {
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    modal.style.display = 'none';
+  }
+}
+
+function confirmPreviewToStudio() {
+  const candId = _activePreviewCandId || 1;
+  closeSegmentPreviewModal();
+  selectCandidateCard(candId);
+  proceedToStudioWithSelectedCandidate();
+}
+
 function previewCandidateClip(cardId, e) {
   if (e) e.stopPropagation();
   const cand = SHORTS_CANDIDATES.find(c => c.id === cardId) || SHORTS_CANDIDATES[0];
-  if (typeof showToast === 'function') {
-    showToast(`▶ [${cand.time_str}] '${cand.t1} ${cand.t2}' 구간 미리보기를 재생합니다.`, '🎬');
-  }
-  if (typeof playStudioVideo === 'function') {
-    playStudioVideo();
-  }
+  openSegmentPreviewModal({
+    ytId: currentYouTubeId,
+    startSec: cand.start_sec,
+    endSec: cand.end_sec,
+    title: `${cand.t1} ${cand.t2}`.trim(),
+    timeLabel: `${cand.time_str} (${cand.duration})`,
+    quote: cand.quote,
+    candId: cand.id
+  });
 }
 
 // ================= MODAL: 자막을 넣을까요? (Screenshot 2 Match) =================
@@ -3677,7 +4402,6 @@ function confirmGenerateShortsWithAllAssets() {
     if (progressBar) progressBar.style.width = progress + '%';
   }, 240);
 
-  // SIMULTANEOUS GENERATION: Run the 10 ministry assets generator!
   try {
     if (typeof analyzeAndGenerateMinistryAssets === 'function') {
       analyzeAndGenerateMinistryAssets();
@@ -3686,13 +4410,16 @@ function confirmGenerateShortsWithAllAssets() {
     console.warn('Ministry assets generation warning:', err);
   }
 
-  // Create new short item
   const cand = SHORTS_CANDIDATES.find(c => c.id === selectedShortsCandidateId) || SHORTS_CANDIDATES[0];
   const combinedTitle = `${cand.t1} ${cand.t2}`.trim();
+  const churchName = document.getElementById('shorts-flow-church-input')?.value.trim() || '복의근원 관유중앙교회';
 
   const newShortItem = {
     id: Date.now(),
     candId: cand.id,
+    ytId: currentYouTubeId,
+    start_sec: cand.start_sec || 0,
+    end_sec: cand.end_sec || 45,
     t1: cand.t1,
     t2: cand.t2,
     title: combinedTitle,
@@ -3701,8 +4428,8 @@ function confirmGenerateShortsWithAllAssets() {
     quote: cand.quote,
     withSubtitle: selectedSubtitleOption,
     showTooltip: true,
-    date: '2026년 11월 7일',
-    church: '복의근원 관유중앙교회'
+    date: new Date().toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' }),
+    church: churchName
   };
 
   try {
@@ -3727,7 +4454,7 @@ function confirmGenerateShortsWithAllAssets() {
         showToast(`🎉 쇼츠와 함께 10종 목회 사역 자료가 모두 완성되었습니다!`, '✨');
       }
     }, 400);
-  }, 2400);
+  }, 1800);
 }
 
 // ================= RENDER MY SHORTS (Screenshot 4 Match) =================
@@ -3743,18 +4470,20 @@ function renderMyShortsList() {
     saved = [];
   }
 
-  // If no saved items, provide defaults matching Screenshot 4
   if (!saved || saved.length === 0) {
     saved = [
       {
         id: 101,
-        candId: 7,
+        candId: 1,
+        ytId: currentYouTubeId || '0flkGN6utkY',
+        start_sec: 850,
+        end_sec: 900,
         t1: "감사는",
         t2: "100% 믿음이다",
         title: "감사는 100% 믿음이다",
-        duration: "1분",
-        time_str: "59:32 - 71:58",
-        quote: "이 사람들은 원망하는 자며 불만을 토하는 자라... <19절, 이런 사람은 육에 속한 자며, 성령이 없는 자>",
+        duration: "50초",
+        time_str: "14:10 - 15:00",
+        quote: "감사는 환경의 열매가 아니라 하나님을 향한 온전한 신뢰에서 맺히는 믿음의 고백입니다.",
         withSubtitle: true,
         showTooltip: true,
         date: "2026년 11월 7일",
@@ -3762,13 +4491,16 @@ function renderMyShortsList() {
       },
       {
         id: 102,
-        candId: 1,
-        t1: "감사는 믿음이자",
-        t2: "능력입니다",
-        title: "감사는 믿음이자 능력입니다",
-        duration: "50초",
-        time_str: "56:16 - 57:06",
-        quote: "범사에 감사 '감사는 나의 신앙이다' => 물 한잔에도 감사 => 오늘 하루를 주심에 감사",
+        candId: 2,
+        ytId: 'pHj51eBbbEU',
+        start_sec: 0,
+        end_sec: 40,
+        t1: "신앙의 진짜 기준",
+        t2: "열매로 압니다",
+        title: "신앙의 진짜 기준 열매로 압니다",
+        duration: "40초",
+        time_str: "00:00 - 00:40",
+        quote: "말로만 하는 신앙이 아니라 삶의 아름다운 열매로 증명되는 믿음을 세우십시오.",
         withSubtitle: true,
         showTooltip: false,
         date: "2026년 11월 7일",
@@ -3780,61 +4512,49 @@ function renderMyShortsList() {
   if (emptyNotice) emptyNotice.classList.add('hidden');
   cardsList.classList.remove('hidden');
 
-  cardsList.innerHTML = saved.map((s, idx) => {
+  cardsList.innerHTML = saved.map((s) => {
+    const vid = (s.ytId && s.ytId !== 'F3lRIXNF1V8') ? s.ytId : (currentYouTubeId || '0flkGN6utkY');
+    const sSec = typeof s.start_sec === 'number' ? s.start_sec : 0;
+
     const subtitleHtml = s.withSubtitle ? `
-      <!-- Live Sermon Subtitle Overlay (Screenshot 4 Match) -->
       <div class="px-3 py-2 rounded-xl bg-black/75 backdrop-blur-xs text-center border border-white/10 mb-2">
         <p class="text-[10px] sm:text-[11px] font-black text-amber-300 leading-snug">
           “${s.quote || '하나님께서 그 한 사람의 믿음을 보시고 구원을 선포하셨습니다.'}”
         </p>
       </div>
-    ` : `
-      <!-- Subtitle Off State -->
-      <div class="py-1"></div>
-    `;
+    ` : `<div class="py-1"></div>`;
 
     const tooltipHtml = s.showTooltip ? `
-      <!-- Tooltip Bubble (Screenshot 4 Match) -->
       <div id="tooltip-bubble-${s.id}" class="relative mt-2.5 mb-1 z-20">
         <div class="rounded-xl bg-slate-900 text-white text-[11px] font-bold px-3 py-2 shadow-lg flex items-center justify-between gap-2 border border-slate-800">
-          <span onclick="openStudioFromMyShorts(${s.candId})" class="cursor-pointer hover:text-blue-300">
+          <span onclick="openStudioFromMyShorts(${s.candId || 1}, '${vid}', ${sSec})" class="cursor-pointer hover:text-blue-300">
             수정·화면 확대·배속·설명란은 여기 있어요
           </span>
           <button type="button" onclick="dismissTooltip(${s.id})" class="text-slate-400 hover:text-white font-black cursor-pointer text-xs">
             ✕
           </button>
         </div>
-        <!-- Arrow pointing up -->
         <div class="absolute -top-1 left-8 w-2 h-2 bg-slate-900 rotate-45 border-t border-l border-slate-800"></div>
       </div>
     ` : '';
 
     return `
-      <!-- My Shorts Card (Screenshot 4 Match) -->
       <div class="rounded-3xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between relative group">
-        
         <div>
-          <!-- Phone Frame Container -->
           <div class="relative w-full aspect-[9/16] rounded-2xl bg-slate-950 overflow-hidden shadow-md border border-slate-800 flex flex-col justify-between p-3.5 text-white">
-            
-            <!-- Video Background / YouTube Preview -->
             <div class="absolute inset-0 z-0">
-              <iframe id="myshorts-yt-${s.id}" class="w-full h-full object-cover pointer-events-none opacity-85"
-                src="https://www.youtube.com/embed/F3lRIXNF1V8?enablejsapi=1&controls=0&mute=1&playsinline=1&loop=1&playlist=F3lRIXNF1V8"
-                title="${s.title}" frameborder="0" allow="autoplay; encrypted-media"></iframe>
-              <div class="absolute inset-0 bg-gradient-to-b from-black/80 via-transparent to-black/90"></div>
+              <img src="https://img.youtube.com/vi/${vid}/hqdefault.jpg" alt="${s.title}" class="w-full h-full object-cover opacity-55" />
+              <div class="absolute inset-0 bg-gradient-to-b from-black/80 via-black/20 to-black/90"></div>
             </div>
 
-            <!-- Top Header: Trash Button & Top Title (Screenshot 4 Match) -->
             <div class="relative z-10 flex items-start justify-between">
-              <div></div>
+              <span class="px-2 py-0.5 rounded bg-red-600/90 text-[10px] font-black">▶ ${s.duration || '45초'}</span>
               <button type="button" onclick="deleteMyShorts(${s.id})"
                 title="삭제" class="w-7 h-7 rounded-lg bg-black/50 hover:bg-red-600 text-white flex items-center justify-center text-xs transition-colors cursor-pointer shadow-sm">
                 🗑️
               </button>
             </div>
 
-            <!-- Centered Header Titles (Screenshot 4 Match) -->
             <div class="relative z-10 text-center px-2 pt-2">
               <h3 class="text-[14px] sm:text-[15px] font-black text-white leading-tight drop-shadow-md">
                 ${s.t1 || s.title}
@@ -3844,15 +4564,13 @@ function renderMyShortsList() {
               </h4>
             </div>
 
-            <!-- Center Round Play Button (Screenshot 4 Match) -->
             <div class="relative z-10 flex items-center justify-center my-auto">
-              <button type="button" onclick="togglePlayMyShorts(${s.id})"
-                class="w-13 h-13 rounded-full bg-black/60 hover:bg-blue-600 hover:scale-105 border border-white/40 text-white flex items-center justify-center text-xl shadow-xl transition-all cursor-pointer">
+              <button type="button" onclick="togglePlayMyShorts(${s.id}, '${vid}', ${sSec})"
+                class="w-14 h-14 rounded-full bg-red-600/90 hover:bg-red-600 hover:scale-105 border-2 border-white/60 text-white flex items-center justify-center text-xl shadow-2xl transition-all cursor-pointer">
                 ▶
               </button>
             </div>
 
-            <!-- Bottom Section: Subtitle & Church Watermark (Screenshot 4 Match) -->
             <div class="relative z-10 space-y-1.5">
               ${subtitleHtml}
               <div class="text-center">
@@ -3861,12 +4579,10 @@ function renderMyShortsList() {
                 </span>
               </div>
             </div>
-
           </div>
 
           ${tooltipHtml}
 
-          <!-- Text Title Below Frame -->
           <div class="mt-3">
             <h4 class="text-[14px] font-black text-slate-900 leading-snug">
               <span>${s.t1 || s.title}</span> <span class="text-amber-600 font-extrabold">${s.t2 || ''}</span>
@@ -3875,20 +4591,17 @@ function renderMyShortsList() {
           </div>
         </div>
 
-        <!-- Bottom Action Buttons (Screenshot 4 Match) -->
         <div class="flex items-center gap-2 mt-4 pt-3 border-t border-slate-100">
           <button type="button" onclick="downloadSelectedShortsVideo()"
             class="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black text-xs shadow-xs transition-colors cursor-pointer flex items-center justify-center gap-1.5">
             <span>⤓</span>
             <span>다운로드</span>
           </button>
-          
-          <button type="button" onclick="openStudioFromMyShorts(${s.candId})"
+          <button type="button" onclick="openStudioFromMyShorts(${s.candId || 1}, '${vid}', ${sSec})"
             class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-colors cursor-pointer flex items-center gap-1">
             <span>··· 더보기</span>
           </button>
         </div>
-
       </div>
     `;
   }).join('');
@@ -3914,21 +4627,59 @@ function deleteMyShorts(id) {
   }
 }
 
-function togglePlayMyShorts(id) {
-  const iframe = document.getElementById(`myshorts-yt-${id}`);
-  if (typeof showToast === 'function') {
-    showToast('▶ 설교 쇼츠 실시간 재생을 시작합니다 (1.0x 원본 음성).', '🎬');
+function togglePlayMyShorts(id, ytId, startSec) {
+  let item = null;
+  try {
+    const saved = JSON.parse(localStorage.getItem('my_seolgyo_shorts') || '[]');
+    item = saved.find(s => s.id === id);
+  } catch (_) {}
+
+  const targetVid = ytId || (item && item.ytId && item.ytId !== 'F3lRIXNF1V8' ? item.ytId : currentYouTubeId);
+  const sSec = typeof startSec === 'number' ? startSec : (item && typeof item.start_sec === 'number' ? item.start_sec : 0);
+
+  openSegmentPreviewModal({
+    ytId: targetVid,
+    startSec: sSec,
+    endSec: sSec + 45,
+    title: item ? item.title : '설교 쇼츠 재생',
+    timeLabel: item ? `${item.time_str || formatTimestampShort(sSec)} (${item.duration || '45초'})` : formatTimestampShort(sSec),
+    quote: item ? item.quote : '',
+    candId: (item && item.candId) ? item.candId : 1
+  });
+}
+
+function openStudioFromMyShorts(candId, ytId, startSec) {
+  if (ytId && ytId !== 'F3lRIXNF1V8') {
+    currentYouTubeId = ytId;
+    currentInputMode = 'yt';
   }
-}
-
-function openStudioFromMyShorts(candId) {
   selectCandidateCard(candId || 1);
-  proceedToStudioWithSelectedCandidate();
+  proceedToStudioWithSelectedCandidate(startSec);
 }
 
-function proceedToStudioWithSelectedCandidate() {
+function proceedToStudioWithSelectedCandidate(overrideStartSec) {
   const cand = SHORTS_CANDIDATES.find(c => c.id === selectedShortsCandidateId) || SHORTS_CANDIDATES[0];
   const combinedTitle = `${cand.t1} ${cand.t2}`.trim();
+
+  // Ensure studioClips is ALWAYS initialized for currentYouTubeId!
+  if (!studioClips) {
+    studioClips = generate10ShortsSuite(currentYouTubeTitle, currentYouTubeScripture, []);
+  }
+  if (studioClips[cand.id]) {
+    studioClips[cand.id].title = combinedTitle;
+    if (typeof overrideStartSec === 'number') {
+      studioClips[cand.id].startSec = overrideStartSec;
+      if (studioClips[cand.id].scenes && studioClips[cand.id].scenes[0]) {
+        studioClips[cand.id].scenes[0].videoSec = overrideStartSec;
+      }
+    } else if (typeof cand.start_sec === 'number') {
+      studioClips[cand.id].startSec = cand.start_sec;
+      if (studioClips[cand.id].scenes && studioClips[cand.id].scenes[0]) {
+        studioClips[cand.id].scenes[0].videoSec = cand.start_sec;
+      }
+    }
+  }
+  renderAllStudioDecks();
 
   const stepSelect = document.getElementById('shorts-step-select');
   const stepStudio = document.getElementById('shorts-step-studio');
@@ -3939,34 +4690,25 @@ function proceedToStudioWithSelectedCandidate() {
   if (stepStudio) stepStudio.classList.remove('hidden');
   window.currentShortsStep = 'studio';
 
-  // Update Studio Badge & Title
   const badge = document.getElementById('studio-active-title-badge');
-  if (badge) {
-    badge.textContent = `쇼츠 0${cand.id}: ${combinedTitle}`;
+  if (badge) badge.textContent = `쇼츠 0${cand.id}: ${combinedTitle}`;
+
+  const modalTitleEl = document.getElementById('modal-sermon-title');
+  if (modalTitleEl) modalTitleEl.textContent = currentYouTubeTitle || combinedTitle;
+  const modalScripEl = document.getElementById('modal-scripture-title');
+  if (modalScripEl) modalScripEl.textContent = currentYouTubeScripture || '성경 본문 말씀';
+
+  if (typeof setStudioPlaybackRate === 'function') {
+    setStudioPlaybackRate(1.0);
   }
-
-  // Load into refine editor
-  const refTitle = document.getElementById('refine-title-input');
-  if (refTitle) refTitle.value = combinedTitle;
-
-  const refScene1 = document.getElementById('refine-scene-1-input');
-  if (refScene1) refScene1.value = cand.quote;
-
-  // Make sure playback rate is 1.0x (Original)
-  if (typeof setPlaybackRate === 'function') {
-    setPlaybackRate(1.0);
-  }
-
-  // Select clip in studioClips
   if (typeof selectStudioClip === 'function') {
     selectStudioClip(cand.id);
   }
-
   if (typeof loadActiveVideoSource === 'function') {
     loadActiveVideoSource();
   }
 
-  stepStudio.scrollIntoView({ behavior: 'smooth' });
+  if (stepStudio) stepStudio.scrollIntoView({ behavior: 'smooth' });
   if (typeof showToast === 'function') {
     showToast(`🎬 '${combinedTitle}' 쇼츠 스튜디오가 열렸습니다!`, '✨');
   }
@@ -3987,26 +4729,50 @@ function backToShortsCandidateSelection() {
 }
 
 function previewCustomTimeSegment() {
-  const start = document.getElementById('custom-start-input')?.value || '0:45';
-  const end = document.getElementById('custom-end-input')?.value || '1:30';
-  if (typeof showToast === 'function') {
-    showToast(`▶ [${start} ~ ${end}] 구간 미리보기를 재생합니다.`, '🎬');
-  }
-  if (typeof playStudioVideo === 'function') {
-    playStudioVideo();
-  }
+  const startStr = document.getElementById('custom-start-input')?.value || '0:45';
+  const endStr = document.getElementById('custom-end-input')?.value || '1:30';
+  const sSec = parseTimestampToSec(startStr);
+  const eSec = Math.max(sSec + 10, parseTimestampToSec(endStr));
+
+  openSegmentPreviewModal({
+    ytId: currentYouTubeId,
+    startSec: sSec,
+    endSec: eSec,
+    title: `${currentYouTubeTitle || '설교 영상'} (${startStr} ~ ${endStr})`,
+    timeLabel: `${startStr} - ${endStr} (${eSec - sSec}초)`,
+    quote: '직접 지정하신 구간의 영상과 음성을 확인해 보세요.',
+    candId: selectedShortsCandidateId
+  });
 }
 
 function addCustomTimeSegment() {
-  const start = document.getElementById('custom-start-input')?.value || '0:45';
-  const end = document.getElementById('custom-end-input')?.value || '1:30';
+  const startStr = document.getElementById('custom-start-input')?.value || '0:45';
+  const endStr = document.getElementById('custom-end-input')?.value || '1:30';
+  const sSec = parseTimestampToSec(startStr);
+  const eSec = Math.max(sSec + 10, parseTimestampToSec(endStr));
+  const dur = eSec - sSec;
+
+  const newId = Math.max(0, ...SHORTS_CANDIDATES.map(c => c.id)) + 1;
+  SHORTS_CANDIDATES.unshift({
+    id: newId,
+    t1: currentYouTubeTitle ? currentYouTubeTitle.slice(0, 12) : "직접 선택한",
+    t2: `${startStr} 핵심 말씀`,
+    time_str: `${startStr} - ${endStr}`,
+    duration: `${dur}초`,
+    desc: `목사님이 직접 지정하신 [${startStr} ~ ${endStr}] 설교 하이라이트 구간입니다.`,
+    start_sec: sSec,
+    end_sec: eSec,
+    quote: "목사님이 직접 선택하신 핵심 설교 구간입니다."
+  });
+  selectedShortsCandidateId = newId;
+  renderShortsCandidateCards();
+  selectCandidateCard(newId);
+
   if (typeof showToast === 'function') {
-    showToast(`✅ [${start} ~ ${end}] 구간이 성공적으로 추가되었습니다!`, '➕');
+    showToast(`✅ [${startStr} ~ ${endStr}] 구간이 후보 목록 맨 앞에 추가되어 선택되었습니다!`, '➕');
   }
 }
 
-
-// ============================================================================
 // ================= ALL-IN-ONE SERMON UPLOAD & FOLDER STORAGE HUB ============
 // ============================================================================
 
@@ -4209,7 +4975,7 @@ function startGenerationFromHub(sourceType, targetType) {
   // 1. Set global sermon info
   if (sourceType === 'yt') {
     const url = document.getElementById('hub-yt-url-input')?.value || '';
-    const id = extractYouTubeId(url) || 'F3lRIXNF1V8';
+    const id = extractYouTubeId(url) || currentYouTubeId || '0flkGN6utkY';
     currentYouTubeId = id;
     if (typeof loadActiveVideoSource === 'function') {
       loadActiveVideoSource();
@@ -4232,6 +4998,9 @@ function startGenerationFromHub(sourceType, targetType) {
     const hubYtInput = document.getElementById('hub-yt-url-input');
     if (shortsYtInput && hubYtInput) {
       shortsYtInput.value = hubYtInput.value;
+      if (typeof handleShortsFlowYouTubeInput === 'function') {
+        handleShortsFlowYouTubeInput(hubYtInput.value);
+      }
     }
     if (typeof showToast === 'function') {
       showToast('🎬 쇼츠 만들기 화면으로 연결되었습니다. 분석하기를 눌러주세요!', '✨');
@@ -4274,5 +5043,17 @@ document.addEventListener('DOMContentLoaded', () => {
       e.preventDefault();
       openUploadModal('paste');
     });
+  }
+});
+
+// Auto-verify initial YouTube link on page load
+window.addEventListener('DOMContentLoaded', () => {
+  const ytInput = document.getElementById('shorts-flow-yt-input');
+  if (ytInput && ytInput.value.trim()) {
+    const id = extractYouTubeId(ytInput.value.trim());
+    if (id) {
+      currentYouTubeId = id;
+      fetchYouTubeVideoTitle(id);
+    }
   }
 });
