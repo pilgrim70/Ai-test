@@ -6,14 +6,14 @@
 
 // ================= GLOBAL STATE =================
 let currentInputMode = 'yt'; // 'paste' | 'yt' | 'file'
-let currentYouTubeId = '0flkGN6utkY';
-let currentYouTubeTitle = '주일 예배 설교 (관유중앙교회)';
-let currentYouTubeScripture = '성경 본문 말씀';
+let currentYouTubeId = 'pHj51eBbbEU';
+let currentYouTubeTitle = '신앙의 진짜 기준 "열매로 압니다"';
+let currentYouTubeScripture = '마태복음 7장 16-20절';
 window.loadedYouTubeMeta = {
-  id: '0flkGN6utkY',
-  title: '26-08-09 관유중앙교회',
+  id: 'pHj51eBbbEU',
+  title: '신앙의 진짜 기준 "열매로 압니다."  관유중앙교회 송기운목사',
   author: '오늘의 산책과 스토리',
-  lengthSeconds: 5387,
+  lengthSeconds: 40,
   playableInEmbed: true,
   status: 'OK',
   reason: '',
@@ -3075,7 +3075,7 @@ function openYouTubeModal() {
     const input = document.getElementById('modal-youtube-url-input');
     if (input) {
       if (!input.value || input.value.trim() === '') {
-        input.value = currentYouTubeId ? `https://www.youtube.com/watch?v=${currentYouTubeId}` : 'https://www.youtube.com/watch?v=0flkGN6utkY';
+        input.value = currentYouTubeId ? `https://www.youtube.com/watch?v=${currentYouTubeId}` : 'https://www.youtube.com/watch?v=pHj51eBbbEU';
       }
       if (typeof handleModalYouTubeInput === 'function') {
         handleModalYouTubeInput(input.value);
@@ -4475,7 +4475,7 @@ function renderMyShortsList() {
       {
         id: 101,
         candId: 1,
-        ytId: currentYouTubeId || '0flkGN6utkY',
+        ytId: currentYouTubeId || 'pHj51eBbbEU',
         start_sec: 850,
         end_sec: 900,
         t1: "감사는",
@@ -4513,7 +4513,7 @@ function renderMyShortsList() {
   cardsList.classList.remove('hidden');
 
   cardsList.innerHTML = saved.map((s) => {
-    const vid = (s.ytId && s.ytId !== 'F3lRIXNF1V8') ? s.ytId : (currentYouTubeId || '0flkGN6utkY');
+    const vid = (s.ytId && s.ytId !== 'F3lRIXNF1V8') ? s.ytId : (currentYouTubeId || 'pHj51eBbbEU');
     const sSec = typeof s.start_sec === 'number' ? s.start_sec : 0;
 
     const subtitleHtml = s.withSubtitle ? `
@@ -4975,7 +4975,7 @@ function startGenerationFromHub(sourceType, targetType) {
   // 1. Set global sermon info
   if (sourceType === 'yt') {
     const url = document.getElementById('hub-yt-url-input')?.value || '';
-    const id = extractYouTubeId(url) || currentYouTubeId || '0flkGN6utkY';
+    const id = extractYouTubeId(url) || currentYouTubeId || 'pHj51eBbbEU';
     currentYouTubeId = id;
     if (typeof loadActiveVideoSource === 'function') {
       loadActiveVideoSource();

@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>2026은 지나가고, 2027은 믿음으로 받자 — 카드뉴스 5장 (1080×1350)</title>
+  <link rel="stylesheet" as="style" crossorigin
+    href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700;900&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-page: #f4f5f7;
+      --ink-page: #111827;
+      --ink-muted: #4b5563;
+      --border-soft: #e5e7eb;
+      --brand-blue: #1d4ed8;
+      --brand-blue-hover: #1e40af;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-size: 16px;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif;
+      background-color: var(--bg-page);
+      color: var(--ink-page);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .page-wrap {
+      max-width: 72rem;
+      margin: 0 auto;
+      padding: 1.5rem 1rem 4rem;
+    }
+
+    .page-header {
+      background: #ffffff;
+      border: 1px solid var(--border-soft);
+      border-radius: 1.25rem;
+      padding: 1.5rem 1.5rem;
+      margin-bottom: 1.75rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+
+    .page-header-text h1 {
+      margin: 0;
+      font-size: clamp(1.25rem, 1rem + 1.2vw, 1.75rem);
+      font-weight: 900;
+      letter-spacing: -0.025em;
+      text-wrap: balance;
+      word-break: keep-all;
+    }
+
+    .page-header-text p {
+      margin: 0.4rem 0 0;
+      font-size: clamp(0.9rem, 0.85rem + 0.3vw, 1rem);
+      color: var(--ink-muted);
+      word-break: keep-all;
+    }
+
+    .btn-all-download {
+      appearance: none;
+      border: none;
+      background: var(--brand-blue);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 800;
+      padding: 0.85rem 1.4rem;
+      border-radius: 0.9rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      min-block-size: 3rem;
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-all-download:hover {
+      background: var(--brand-blue-hover);
+    }
+
+    .btn-all-download:active {
+      transform: scale(0.98);
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+      gap: 2rem;
+    }
+
+    .card-unit {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    .card-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0 0.25rem;
+    }
+
+    .card-badge {
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: #1f2937;
+    }
+
+    .card-size-note {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #6b7280;
+    }
+
+    /* 1080x1350 = 정확히 4:5 세로 비율, 휴대폰에서도 화면 가득 크게 읽히도록 설계 */
+    .slide-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 5;
+      border-radius: 1.25rem;
+      overflow: hidden;
+      padding: clamp(1.75rem, 6vw, 3rem) clamp(1.5rem, 5vw, 2.5rem);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 18px 36px rgba(15, 23, 42, 0.12);
+      word-break: keep-all;
+      overflow-wrap: break-word;
+    }
+
+    .slide-top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: clamp(0.85rem, 0.7rem + 0.6vw, 1.05rem);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      opacity: 0.85;
+    }
+
+    .slide-page-num {
+      font-variant-numeric: tabular-nums;
+      padding: 0.25em 0.7em;
+      border-radius: 999px;
+      border: 1px solid currentColor;
+      font-size: 0.85em;
+      font-weight: 800;
+    }
+
+    .slide-body {
+      margin: auto 0;
+      display: flex;
+      flex-direction: column;
+      gap: clamp(1rem, 3vw, 1.5rem);
+    }
+
+    .slide-bottom-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: clamp(0.85rem, 0.7rem + 0.5vw, 1rem);
+      font-weight: 700;
+      opacity: 0.78;
+      border-top: 1px solid currentColor;
+      padding-top: 0.9rem;
+    }
+
+    /* 1장: 제목만 크게 */
+    .slide-1 {
+      background: linear-gradient(155deg, #0f172a 0%, #1e293b 52%, #172554 100%);
+      color: #f8fafc;
+      text-align: center;
+    }
+
+    .slide-1 .cover-title {
+      margin: 0;
+      font-family: 'Noto Serif KR', 'Pretendard', serif;
+      font-size: clamp(2.15rem, 1.2rem + 4.4vw, 3.35rem);
+      font-weight: 900;
+      line-height: 1.32;
+      letter-spacing: -0.025em;
+      text-wrap: balance;
+    }
+
+    .slide-1 .cover-accent {
+      color: #fbbf24;
+      display: block;
+      margin-top: 0.35em;
+    }
+
+    /* 2~4장: 한 가지 핵심 내용씩 크고 선명하게 */
+    .slide-2 {
+      background: linear-gradient(160deg, #faf7f2 0%, #f3ede2 100%);
+      color: #1c1917;
+      border: 1px solid #e7dfd3;
+    }
+
+    .slide-3 {
+      background: linear-gradient(160deg, #eff6ff 0%, #dbeafe 100%);
+      color: #0f172a;
+      border: 1px solid #bfdbfe;
+    }
+
+    .slide-4 {
+      background: linear-gradient(160deg, #064e3b 0%, #022c22 100%);
+      color: #ecfdf5;
+    }
+
+    .slide-5 {
+      background: linear-gradient(155deg, #1e1b4b 0%, #312e81 55%, #0f172a 100%);
+      color: #ffffff;
+      text-align: center;
+    }
+
+    .point-num {
+      display: inline-block;
+      align-self: flex-start;
+      font-size: clamp(0.95rem, 0.8rem + 0.6vw, 1.15rem);
+      font-weight: 900;
+      padding: 0.35em 0.9em;
+      border-radius: 999px;
+      letter-spacing: 0.02em;
+    }
+
+    .slide-2 .point-num { background: #292524; color: #fef3c7; }
+    .slide-3 .point-num { background: #1d4ed8; color: #ffffff; }
+    .slide-4 .point-num { background: #fbbf24; color: #022c22; }
+
+    .slide-heading {
+      margin: 0;
+      font-size: clamp(1.75rem, 1.1rem + 3vw, 2.55rem);
+      font-weight: 900;
+      line-height: 1.32;
+      letter-spacing: -0.025em;
+      text-wrap: balance;
+    }
+
+    .slide-desc {
+      margin: 0;
+      font-size: clamp(1.15rem, 0.95rem + 1.1vw, 1.55rem);
+      font-weight: 600;
+      line-height: 1.55;
+      opacity: 0.92;
+      text-wrap: pretty;
+    }
+
+    .slide-2 .highlight { color: #b45309; }
+    .slide-3 .highlight { color: #1d4ed8; }
+    .slide-4 .highlight { color: #fde047; }
+    .slide-5 .highlight { color: #fde047; }
+
+    /* 5장: 저장 요청 카드 */
+    .save-callout {
+      margin: 0.5rem auto 0;
+      padding: 1rem 1.4rem;
+      border-radius: 1rem;
+      background: rgba(255, 255, 255, 0.14);
+      border: 2px solid rgba(253, 224, 71, 0.65);
+      font-size: clamp(1.05rem, 0.85rem + 0.9vw, 1.35rem);
+      font-weight: 800;
+      color: #fef08a;
+      max-width: 22rem;
+    }
+
+    .btn-save-png {
+      appearance: none;
+      width: 100%;
+      border: 2px solid #1e293b;
+      background: #ffffff;
+      color: #0f172a;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 800;
+      padding: 0.85rem 1rem;
+      border-radius: 0.95rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      min-block-size: 3rem;
+      transition: background-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-save-png:hover {
+      background: #0f172a;
+      color: #ffffff;
+    }
+
+    .btn-save-png:active {
+      transform: scale(0.98);
+    }
+
+    .toast-status {
+      position: fixed;
+      bottom: 1.5rem;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #ffffff;
+      padding: 0.85rem 1.4rem;
+      border-radius: 999px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 100;
+      white-space: nowrap;
+    }
+
+    .toast-status.visible {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <main class="page-wrap">
+    <header class="page-header">
+      <div class="page-header-text">
+        <h1>2026은 지나가고, 2027은 믿음으로 받자</h1>
+        <p>인스타그램 · 카카오톡 공유용 1080×1350 카드뉴스 5장입니다. 각 장 아래 버튼으로 고화질 PNG를 바로 저장하세요.</p>
+      </div>
+      <button type="button" class="btn-all-download" onclick="downloadAllSlides()">
+        <span>5장 모두 PNG 저장 (1080×1350)</span>
+      </button>
+    </header>
+
+    <section class="cards-grid" aria-label="카드뉴스 5장">
+
+      <!-- 1장: 제목만 크게 -->
+      <article class="card-unit">
+        <div class="card-toolbar">
+          <span class="card-badge">1장 · 표지 (제목)</span>
+          <span class="card-size-note">1080 × 1350 PNG</span>
+        </div>
+        <div class="slide-frame slide-1">
+          <div class="slide-top-bar">
+            <span>2026 → 2027</span>
+            <span class="slide-page-num">1 / 5</span>
+          </div>
+          <div class="slide-body">
+            <h2 class="cover-title">
+              2026은 지나가고,<br />
+              <span class="cover-accent">2027은<br />믿음으로 받자</span>
+            </h2>
+          </div>
+          <div class="slide-bottom-bar">
+            <span>새해 믿음의 고백</span>
+            <span>밀어서 보기 →</span>
+          </div>
+        </div>
+        <button type="button" class="btn-save-png" onclick="downloadSlidePng(1)">
+          1장 PNG로 저장 (1080×1350)
+        </button>
+      </article>
+
+      <!-- 2장: 내용 1 -->
+      <article class="card-unit">
+        <div class="card-toolbar">
+          <span class="card-badge">2장 · 내려놓음</span>
+          <span class="card-size-note">1080 × 1350 PNG</span>
+        </div>
+        <div class="slide-frame slide-2">
+          <div class="slide-top-bar">
+            <span>첫 번째 마음</span>
+            <span class="slide-page-num">2 / 5</span>
+          </div>
+          <div class="slide-body">
+            <span class="point-num">01 · 지나간 해를 보내며</span>
+            <h2 class="slide-heading">
+              2026년의 아쉬움과 염려는<br />
+              <span class="highlight">모두 내려놓으십시오</span>
+            </h2>
+            <p class="slide-desc">
+              지나간 시간의 후회에 머물지 말고,<br />
+              오늘까지 지켜주신 은혜에 감사하며<br />
+              가벼운 마음으로 매듭지으십시오.
+            </p>
+          </div>
+          <div class="slide-bottom-bar">
+            <span>2026은 지나가고</span>
+            <span>2 / 5</span>
+          </div>
+        </div>
+        <button type="button" class="btn-save-png" onclick="downloadSlidePng(2)">
+          2장 PNG로 저장 (1080×1350)
+        </button>
+      </article>
+
+      <!-- 3장: 내용 2 -->
+      <article class="card-unit">
+        <div class="card-toolbar">
+          <span class="card-badge">3장 · 새해를 받는 태도</span>
+          <span class="card-size-note">1080 × 1350 PNG</span>
+        </div>
+        <div class="slide-frame slide-3">
+          <div class="slide-top-bar">
+            <span>두 번째 마음</span>
+            <span class="slide-page-num">3 / 5</span>
+          </div>
+          <div class="slide-body">
+            <span class="point-num">02 · 새해를 맞으며</span>
+            <h2 class="slide-heading">
+              2027년은 내 계획보다<br />
+              <span class="highlight">믿음으로 먼저 받으십시오</span>
+            </h2>
+            <p class="slide-desc">
+              상황을 먼저 계산하면 두렵지만,<br />
+              하나님의 신실하신 약속을 믿고 받으면<br />
+              새해의 닫힌 문이 열립니다.
+            </p>
+          </div>
+          <div class="slide-bottom-bar">
+            <span>2027은 믿음으로 받자</span>
+            <span>3 / 5</span>
+          </div>
+        </div>
+        <button type="button" class="btn-save-png" onclick="downloadSlidePng(3)">
+          3장 PNG로 저장 (1080×1350)
+        </button>
+      </article>
+
+      <!-- 4장: 내용 3 -->
+      <article class="card-unit">
+        <div class="card-toolbar">
+          <span class="card-badge">4장 · 하루의 실천</span>
+          <span class="card-size-note">1080 × 1350 PNG</span>
+        </div>
+        <div class="slide-frame slide-4">
+          <div class="slide-top-bar">
+            <span>세 번째 마음</span>
+            <span class="slide-page-num">4 / 5</span>
+          </div>
+          <div class="slide-body">
+            <span class="point-num">03 · 새해의 한 걸음</span>
+            <h2 class="slide-heading">
+              거창한 다짐보다<br />
+              <span class="highlight">작은 순종 한 가지부터</span>
+            </h2>
+            <p class="slide-desc">
+              아침을 여는 짧은 기도 한 마디와<br />
+              입술의 감사 고백 하나가<br />
+              2027년을 기적으로 채워갑니다.
+            </p>
+          </div>
+          <div class="slide-bottom-bar">
+            <span>매일 한 걸음의 믿음</span>
+            <span>4 / 5</span>
+          </div>
+        </div>
+        <button type="button" class="btn-save-png" onclick="downloadSlidePng(4)">
+          4장 PNG로 저장 (1080×1350)
+        </button>
+      </article>
+
+      <!-- 5장: 저장을 부탁하는 문장 -->
+      <article class="card-unit">
+        <div class="card-toolbar">
+          <span class="card-badge">5장 · 마무리 (저장 요청)</span>
+          <span class="card-size-note">1080 × 1350 PNG</span>
+        </div>
+        <div class="slide-frame slide-5">
+          <div class="slide-top-bar">
+            <span>기억하고 간직하기</span>
+            <span class="slide-page-num">5 / 5</span>
+          </div>
+          <div class="slide-body">
+            <h2 class="slide-heading">
+              이 고백을 잊지 않도록<br />
+              <span class="highlight">지금 저장해 두세요</span>
+            </h2>
+            <p class="slide-desc">
+              마음이 흔들릴 때마다 다시 꺼내 읽고,<br />
+              소중한 분들에게도 전해 주세요.
+            </p>
+            <div class="save-callout">
+              꾹 눌러 저장하고 새해 말씀으로 간직하세요
+            </div>
+          </div>
+          <div class="slide-bottom-bar">
+            <span>2026은 지나가고, 2027은 믿음으로 받자</span>
+            <span>5 / 5</span>
+          </div>
+        </div>
+        <button type="button" class="btn-save-png" onclick="downloadSlidePng(5)">
+          5장 PNG로 저장 (1080×1350)
+        </button>
+      </article>
+
+    </section>
+  </main>
+
+  <div id="toast" class="toast-status" role="status" aria-live="polite"></div>
+
+  <script>
+    const SLIDE_WIDTH = 1080;
+    const SLIDE_HEIGHT = 1350;
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('visible');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        el.classList.remove('visible');
+      }, 2400);
+    }
+
+    function drawRoundedRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function drawPill(ctx, x, y, text, bgColor, textColor, borderColor, alignCenter) {
+      ctx.save();
+      ctx.font = '800 34px Pretendard, "Apple SD Gothic Neo", sans-serif';
+      const padX = 34;
+      const w = ctx.measureText(text).width + padX * 2;
+      const h = 68;
+      const rx = alignCenter ? x - w / 2 : x;
+
+      drawRoundedRect(ctx, rx, y, w, h, h / 2);
+      if (bgColor) {
+        ctx.fillStyle = bgColor;
+        ctx.fill();
+      }
+      if (borderColor) {
+        ctx.strokeStyle = borderColor;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = textColor;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, rx + w / 2, y + h / 2 + 2);
+      ctx.restore();
+      return w;
+    }
+
+    function drawLines(ctx, lines, x, startY, lineHeight, font, color, align = 'left') {
+      ctx.save();
+      ctx.font = font;
+      ctx.fillStyle = color;
+      ctx.textAlign = align;
+      ctx.textBaseline = 'top';
+      lines.forEach((line, idx) => {
+        ctx.fillText(line.text || line, x, startY + idx * lineHeight);
+      });
+      ctx.restore();
+      return startY + lines.length * lineHeight;
+    }
+
+    function renderSlideToCanvas(slideNum) {
+      const canvas = document.createElement('canvas');
+      canvas.width = SLIDE_WIDTH;
+      canvas.height = SLIDE_HEIGHT;
+      const ctx = canvas.getContext('2d');
+
+      const padX = 96;
+      const padY = 90;
+
+      if (slideNum === 1) {
+        // 1장: 제목만 크게 (Deep Navy + Gold)
+        const grad = ctx.createLinearGradient(0, 0, SLIDE_WIDTH, SLIDE_HEIGHT);
+        grad.addColorStop(0, '#0f172a');
+        grad.addColorStop(0.55, '#1e293b');
+        grad.addColorStop(1, '#172554');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, SLIDE_WIDTH, SLIDE_HEIGHT);
+
+        // Top Bar
+        ctx.fillStyle = 'rgba(248, 250, 252, 0.82)';
+        ctx.font = '700 32px Pretendard, "Apple SD Gothic Neo", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('2026 → 2027', padX, padY + 30);
+        drawPill(ctx, SLIDE_WIDTH - padX - 135, padY - 4, '1 / 5', null, '#f8fafc', 'rgba(248, 250, 252, 0.75)', false);
+
+        // Huge Cover Title Only
+        const centerX = SLIDE_WIDTH / 2;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.font = '900 104px "Noto Serif KR", Pretendard, serif';
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillText('2026은 지나가고,', centerX, 410);
+
+        ctx.font = '900 122px "Noto Serif KR", Pretendard, serif';
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillText('2027은', centerX, 585);
+        ctx.fillText('믿음으로 받자', centerX, 745);
+
+        // Bottom Bar
+        ctx.strokeStyle = 'rgba(248, 250, 252, 0.45)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(padX, SLIDE_HEIGHT - 160);
+        ctx.lineTo(SLIDE_WIDTH - padX, SLIDE_HEIGHT - 160);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(248, 250, 252, 0.78)';
+        ctx.font = '700 32px Pretendard, "Apple SD Gothic Neo", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('새해 믿음의 고백', padX, SLIDE_HEIGHT - 125);
+        ctx.textAlign = 'right';
+        ctx.fillText('밀어서 보기 →', SLIDE_WIDTH - padX, SLIDE_HEIGHT - 125);
+      }
+
+      if (slideNum === 2) {
+        // 2장: Warm Ivory
+        const grad = ctx.createLinearGradient(0, 0, SLIDE_WIDTH, SLIDE_HEIGHT);
+        grad.addColorStop(0, '#faf7f2');
+        grad.addColorStop(1, '#f3ede2');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, SLIDE_WIDTH, SLIDE_HEIGHT);
+
+        ctx.fillStyle = 'rgba(28, 25, 23, 0.78)';
+        ctx.font = '700 32px Pretendard, "Apple SD Gothic Neo", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('첫 번째 마음', padX, padY + 30);
+        drawPill(ctx, SLIDE_WIDTH - padX - 135, padY - 4, '2 / 5', null, '#1c1917', 'rgba(28, 25, 23, 0.6)', false);
+
+        drawPill(ctx, padX, 290, '01 · 지나간 해를 보내며', '#292524', '#fef3c7', null, false);
+
+        drawLines(ctx, ['2026년의 아쉬움과 염려는'], padX, 415, 108, '900 76px Pretendard, "Apple SD Gothic Neo", sans-serif', '#1c1917');
+        drawLines(ctx, ['모두 내려놓으십시오'], padX, 520, 108, '900 78px Pretendard, "Apple SD Gothic Neo", sans-serif', '#b45309');
+
+        drawLines(
+          ctx,
+          [
+            '지나간 시간의 후회에 머물지 말고,',
+            '오늘까지 지켜주신 은혜에 감사하며',
+            '가벼운 마음으로 매듭지으십시오.'
+          ],
+          padX,
+          710,
+          74,
+          '600 46px Pretendard, "Apple SD Gothic Neo", sans-serif',
+          '#292524'
+        );
+
+        ctx.strokeStyle = 'rgba(28, 25, 23, 0.35)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(padX, SLIDE_HEIGHT - 160);
+        ctx.lineTo(SLIDE_WIDTH - padX, SLIDE_HEIGHT - 160);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(28, 25, 23, 0.72)';
+        ctx.font = '700 32px Pretendard, "Apple SD Gothic Neo", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('2026은 지나가고', padX, SLIDE_HEIGHT - 125);
+        ctx.textAlign = 'right';
+        ctx.fillText('2 / 5', SLIDE_WIDTH - padX, SLIDE_HEIGHT - 125);
+      }
+
+      if (slideNum === 3) {
+        // 3장: Crisp Blue Light
+        const grad = ctx.createLinearGradient(0, 0, SLIDE_WIDTH, SLIDE_HEIGHT);
+        grad.addColorStop(0, '#eff6ff');
+        grad.addColorStop(1, '#dbeafe');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, SLIDE_WIDTH, SLIDE_HEIGHT);
+
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+        ctx.font = '700 32px Pretendard, "Apple SD Gothic Neo", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('두 번째 마음', padX, padY + 30);
+        drawPill(ctx, SLIDE_WIDTH - padX - 135, padY - 4, '3 / 5', null, '#0f172a', 'rgba(15, 23, 42, 0.55)', false);
+
+        drawPill(ctx, padX, 290, '02 · 새해를 맞으며', '#1d4ed8', '#ffffff', null, false);
+
+        drawLines(ctx, ['2027년은 내 계획보다'], padX, 415, 108, '900 76px Pretendard, "Apple SD Gothic Neo", sans-serif', '#0f172a');
+        drawLines(ctx, ['믿음으로 먼저 받으십시오'], padX, 520, 108, '900 78px Pretendard, "Apple SD Gothic Neo", sans-serif', '#1d4ed8');
+
+        drawLines(
+          ctx,
+          [
+            '상황을 먼저 계산하면 두렵지만,',
+            '하나님의 신실하신 약속을 믿고 받으면',
+            '새해의 닫힌 문이 열립니다.'
+          ],
+          padX,
+          710,
+          74,
+          '600 46px Pretendard, "Apple SD Gothic Neo", sans-serif',
+          '#1e293b'
+        );
+
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.35)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(padX, SLIDE_HEIGHT - 160);
+        ctx.lineTo(SLIDE_WIDTH - padX, SLIDE_HEIGHT - 160);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+        ctx.font = '700 32px Pretendard, "Apple SD Gothic Neo", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('2027은 믿음으로 받자', padX, SLIDE_HEIGHT - 125);
+        ctx.textAlign = 'right';
+        ctx.fillText('3 / 5', SLIDE_WIDTH - padX, SLIDE_HEIGHT - 125);
+      }
+
+      if (slideNum === 4) {
+        // 4장: Deep Emerald
+        const grad = ctx.createLinearGradient(0, 0, SLIDE_WIDTH, SLIDE_HEIGHT);
+        grad.addColorStop(0, '#064e3b');
+        grad.addColorStop(1, '#022c22');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, SLIDE_WIDTH, SLIDE_HEIGHT);
+
+        ctx.fillStyle = 'rgba(236, 253, 245, 0.85)';
+        ctx.font = '700 32px Pretendard, "Apple SD Gothic Neo", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('세 번째 마음', padX, padY + 30);
+        drawPill(ctx, SLIDE_WIDTH - padX - 135, padY - 4, '4 / 5', null, '#ecfdf5', 'rgba(236, 253, 245, 0.65)', false);
+
+        drawPill(ctx, padX, 290, '03 · 새해의 한 걸음', '#fbbf24', '#022c22', null, false);
+
+        drawLines(ctx, ['거창한 다짐보다'], padX, 415, 108, '900 76px Pretendard, "Apple SD Gothic Neo", sans-serif', '#ecfdf5');
+        drawLines(ctx, ['작은 순종 한 가지부터'], padX, 520, 108, '900 78px Pretendard, "Apple SD Gothic Neo", sans-serif', '#fde047');
+
+        drawLines(
+          ctx,
+          [
+            '아침을 여는 짧은 기도 한 마디와',
+            '입술의 감사 고백 하나가',
+            '2027년을 기적으로 채워갑니다.'
+          ],
+          padX,
+          710,
+          74,
+          '600 46px Pretendard, "Apple SD Gothic Neo", sans-serif',
+          '#d1fae5'
+        );
+
+        ctx.strokeStyle = 'rgba(236, 253, 245, 0.4)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(padX, SLIDE_HEIGHT - 160);
+        ctx.lineTo(SLIDE_WIDTH - padX, SLIDE_HEIGHT - 160);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(236, 253, 245, 0.78)';
+        ctx.font = '700 32px Pretendard, "Apple SD Gothic Neo", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('매일 한 걸음의 믿음', padX, SLIDE_HEIGHT - 125);
+        ctx.textAlign = 'right';
+        ctx.fillText('4 / 5', SLIDE_WIDTH - padX, SLIDE_HEIGHT - 125);
+      }
+
+      if (slideNum === 5) {
+        // 5장: 저장을 부탁하는 문장 (Indigo + Gold CTA)
+        const grad = ctx.createLinearGradient(0, 0, SLIDE_WIDTH, SLIDE_HEIGHT);
+        grad.addColorStop(0, '#1e1b4b');
+        grad.addColorStop(0.55, '#312e81');
+        grad.addColorStop(1, '#0f172a');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, SLIDE_WIDTH, SLIDE_HEIGHT);
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.font = '700 32px Pretendard, "Apple SD Gothic Neo", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('기억하고 간직하기', padX, padY + 30);
+        drawPill(ctx, SLIDE_WIDTH - padX - 135, padY - 4, '5 / 5', null, '#ffffff', 'rgba(255, 255, 255, 0.65)', false);
+
+        const centerX = SLIDE_WIDTH / 2;
+        drawLines(ctx, ['이 고백을 잊지 않도록'], centerX, 340, 108, '900 76px Pretendard, "Apple SD Gothic Neo", sans-serif', '#ffffff', 'center');
+        drawLines(ctx, ['지금 저장해 두세요'], centerX, 448, 108, '900 84px Pretendard, "Apple SD Gothic Neo", sans-serif', '#fde047', 'center');
+
+        drawLines(
+          ctx,
+          [
+            '마음이 흔들릴 때마다 다시 꺼내 읽고,',
+            '소중한 분들에게도 전해 주세요.'
+          ],
+          centerX,
+          625,
+          74,
+          '600 44px Pretendard, "Apple SD Gothic Neo", sans-serif',
+          'rgba(255, 255, 255, 0.92)',
+          'center'
+        );
+
+        // Save Request Callout Box
+        const boxW = 820;
+        const boxH = 128;
+        const boxX = (SLIDE_WIDTH - boxW) / 2;
+        const boxY = 855;
+        drawRoundedRect(ctx, boxX, boxY, boxW, boxH, 28);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.75)';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+
+        ctx.fillStyle = '#fef08a';
+        ctx.font = '800 38px Pretendard, "Apple SD Gothic Neo", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('꾹 눌러 저장하고 새해 말씀으로 간직하세요', centerX, boxY + boxH / 2 + 2);
+
+        // Bottom Bar
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(padX, SLIDE_HEIGHT - 160);
+        ctx.lineTo(SLIDE_WIDTH - padX, SLIDE_HEIGHT - 160);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+        ctx.font = '700 30px Pretendard, "Apple SD Gothic Neo", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('2026은 지나가고, 2027은 믿음으로 받자', padX, SLIDE_HEIGHT - 110);
+        ctx.textAlign = 'right';
+        ctx.fillText('5 / 5', SLIDE_WIDTH - padX, SLIDE_HEIGHT - 110);
+      }
+
+      return canvas;
+    }
+
+    async function downloadSlidePng(slideNum) {
+      if (document.fonts && document.fonts.ready) {
+        await document.fonts.ready;
+      }
+      const canvas = renderSlideToCanvas(slideNum);
+      return new Promise((resolve) => {
+        canvas.toBlob((blob) => {
+          if (!blob) {
+            resolve();
+            return;
+          }
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `2027_믿음카드뉴스_0${slideNum}장_1080x1350.png`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+          showToast(`${slideNum}장 PNG (1080×1350) 저장이 완료되었습니다.`);
+          resolve();
+        }, 'image/png');
+      });
+    }
+
+    async function downloadAllSlides() {
+      showToast('5장의 1080×1350 PNG 파일을 순서대로 저장합니다...');
+      for (let i = 1; i <= 5; i++) {
+        await downloadSlidePng(i);
+        await new Promise(r => setTimeout(r, 300));
+      }
+      showToast('카드뉴스 5장 모두 PNG로 저장되었습니다.');
+    }
+  </script>
+</body>
+</html>
