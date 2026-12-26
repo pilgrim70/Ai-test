@@ -40,7 +40,31 @@ export default async function handler(req, res) {
     captions: []
   };
 
-  // 1. Fetch YouTube watch page for full player metadata & caption tracks
+  // 1. Authoritative check via YouTube oEmbed (reliable for public embeddability from cloud IPs)
+  try {
+    const oembedRes = await fetch(`https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${id}&format=json`, {
+      headers: { 'User-Agent': 'Mozilla/5.0' }
+    });
+    if (oembedRes.ok) {
+      const oData = await oembedRes.json();
+      result.title = oData.title || '';
+      result.author = oData.author_name || '';
+      result.thumbnail = oData.thumbnail_url || result.thumbnail;
+      result.ok = true;
+      result.status = 'OK';
+      result.playableInEmbed = true;
+    } else if (oembedRes.status === 401 || oembedRes.status === 403) {
+      result.status = 'EMBED_DISABLED';
+      result.playableInEmbed = false;
+      result.reason = '이 영상은 비공개이거나 게시자가 외부 퍼가기(임베드)를 제한했습니다.';
+    } else if (oembedRes.status === 404 || oembedRes.status === 400) {
+      result.status = 'ERROR';
+      result.playableInEmbed = false;
+      result.reason = '존재하지 않거나 삭제된 유튜브 영상입니다.';
+    }
+  } catch (_) {}
+
+  // 2. Best-effort metadata enrichment (duration & captions) from watch page
   try {
     const watchRes = await fetch(`https://www.youtube.com/watch?v=${id}&hl=ko`, {
       headers: {
@@ -55,13 +79,28 @@ export default async function handler(req, res) {
         const player = JSON.parse(match[1]);
         const playability = player.playabilityStatus || {};
         const details = player.videoDetails || {};
+        const reasonStr = playability.reason || (Array.isArray(playability.messages) ? playability.messages[0] : '') || '';
+        const isBotCheck = /봇|bot|Sign in to confirm/i.test(reasonStr);
 
-        result.status = playability.status || 'UNKNOWN';
-        result.reason = playability.reason || (Array.isArray(playability.messages) ? playability.messages[0] : '') || '';
-        result.playableInEmbed = playability.playableInEmbed !== false && result.status === 'OK';
-        result.title = details.title || '';
-        result.author = details.author || '';
-        result.lengthSeconds = parseInt(details.lengthSeconds || '0', 10) || 0;
+        // Ignore datacenter IP bot challenge; only trust watch status when not a bot check
+        if (!isBotCheck) {
+          if (playability.status === 'OK') {
+            result.status = 'OK';
+            result.playableInEmbed = playability.playableInEmbed !== false;
+            if (!result.playableInEmbed && !result.reason) {
+              result.reason = '게시자가 외부 사이트 재생(퍼가기)을 제한한 영상입니다.';
+            }
+          } else if (playability.status && !result.ok) {
+            result.status = playability.status;
+            result.playableInEmbed = false;
+            result.reason = reasonStr;
+          }
+        }
+
+        if (details.title && !result.title) result.title = details.title;
+        if (details.author && !result.author) result.author = details.author;
+        const lenSec = parseInt(details.lengthSeconds || '0', 10) || 0;
+        if (lenSec > 0) result.lengthSeconds = lenSec;
         if (result.title || result.status === 'OK') {
           result.ok = true;
         }
@@ -96,31 +135,6 @@ export default async function handler(req, res) {
     }
   } catch (err) {
     result.watchError = err.message;
-  }
-
-  // 2. Fallback to YouTube oEmbed if watch page didn't return title
-  if (!result.title) {
-    try {
-      const oembedRes = await fetch(`https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${id}&format=json`, {
-        headers: { 'User-Agent': 'Mozilla/5.0' }
-      });
-      if (oembedRes.ok) {
-        const oData = await oembedRes.json();
-        result.title = oData.title || result.title;
-        result.author = oData.author_name || result.author;
-        result.thumbnail = oData.thumbnail_url || result.thumbnail;
-        result.ok = true;
-        if (result.status === 'UNKNOWN') {
-          result.status = 'OK';
-          result.playableInEmbed = true;
-        }
-      } else if (oembedRes.status === 401 || oembedRes.status === 403) {
-        if (result.status === 'UNKNOWN' || result.status === 'OK') {
-          result.playableInEmbed = false;
-          result.reason = result.reason || '이 영상은 유튜브 게시자가 외부 퍼가기(임베드)를 제한했습니다.';
-        }
-      }
-    } catch (_) {}
   }
 
   res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=600');
